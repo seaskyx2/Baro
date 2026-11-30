@@ -7,6 +7,7 @@ import math
 import os
 import struct
 import subprocess
+import tempfile
 import zlib
 
 
@@ -146,17 +147,18 @@ def render_ios_icon(size: int = 512) -> bytearray:
 def main() -> None:
     mobile_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_png = os.path.join(mobile_root, "App", "Assets.xcassets", "AppIcon.appiconset", "AppIcon.png")
-    tmp_512 = "/tmp/baro_ios_icon_512.png"
 
     rgb = render_ios_icon(512)
-    write_rgb_png(tmp_512, 512, 512, rgb)
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
-    subprocess.run(
-        ["sips", "-z", "1024", "1024", tmp_512, "--out", out_png],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    with tempfile.TemporaryDirectory(prefix="baro_ios_icon_") as tmp_dir:
+        tmp_512 = os.path.join(tmp_dir, "baro_ios_icon_512.png")
+        write_rgb_png(tmp_512, 512, 512, rgb)
+        subprocess.run(
+            ["/usr/bin/sips", "-z", "1024", "1024", tmp_512, "--out", out_png],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     print(f"Generated {out_png} (1024x1024 RGB)")
 
 

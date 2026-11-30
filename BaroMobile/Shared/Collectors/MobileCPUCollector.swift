@@ -18,7 +18,7 @@ public final class MobileCPUCollector: @unchecked Sendable {
 
     private let lock = NSLock()
     private var previousTicks: [CoreTicks] = []
-    private var previousTaskSample: (cpuSeconds: Double, wallTime: Date)?
+    private var previousTaskSample: (userSeconds: Double, systemSeconds: Double, uptime: TimeInterval)?
     private let pCoreCount: Int
     private let eCoreCount: Int
 
@@ -178,14 +178,25 @@ public final class MobileCPUCollector: @unchecked Sendable {
 
     private func sampleTaskFallback() -> MobileCPUSnapshot {
         let totalCores = max(1, Int(DeviceSpecReader.sysctlInt32("hw.ncpu") ?? Int32(ProcessInfo.processInfo.processorCount)))
-        var threadTimes = task_thread_times_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_thread_times_info_data_t>.stride / MemoryLayout<integer_t>.stride)
-        let kr = withUnsafeMutablePointer(to: &threadTimes) { ptr in
-            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
-                task_info(mach_task_self_, task_flavor_t(TASK_THREAD_TIMES_INFO), intPtr, &count)
+
+        // 同时读取 MACH_TASK_BASIC_INFO（已退出线程累计）与 TASK_THREAD_TIMES_INFO（存活线程累计），防止线程池回收导致累计时间回退
+        var basicInfo = mach_task_basic_info_data_t()
+        var basicCount = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info_data_t>.stride / MemoryLayout<integer_t>.stride)
+        let basicKR = withUnsafeMutablePointer(to: &basicInfo) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(basicCount)) { intPtr in
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), intPtr, &basicCount)
             }
         }
-        guard kr == KERN_SUCCESS else {
+
+        var threadTimes = task_thread_times_info_data_t()
+        var threadCount = mach_msg_type_number_t(MemoryLayout<task_thread_times_info_data_t>.stride / MemoryLayout<integer_t>.stride)
+        let threadKR = withUnsafeMutablePointer(to: &threadTimes) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(threadCount)) { intPtr in
+                task_info(mach_task_self_, task_flavor_t(TASK_THREAD_TIMES_INFO), intPtr, &threadCount)
+            }
+        }
+
+        guard basicKR == KERN_SUCCESS || threadKR == KERN_SUCCESS else {
             return MobileCPUSnapshot(
                 totalUsagePercent: 0,
                 userPercent: 0,
@@ -200,24 +211,42 @@ public final class MobileCPUCollector: @unchecked Sendable {
             )
         }
 
-        let userSec = Double(threadTimes.user_time.seconds) + Double(threadTimes.user_time.microseconds) / 1_000_000.0
-        let sysSec = Double(threadTimes.system_time.seconds) + Double(threadTimes.system_time.microseconds) / 1_000_000.0
-        let cpuSec = userSec + sysSec
-        let now = Date()
+        let termUser = basicKR == KERN_SUCCESS
+            ? (Double(basicInfo.user_time.seconds) + Double(basicInfo.user_time.microseconds) / 1_000_000.0)
+            : 0.0
+        let termSys = basicKR == KERN_SUCCESS
+            ? (Double(basicInfo.system_time.seconds) + Double(basicInfo.system_time.microseconds) / 1_000_000.0)
+            : 0.0
+        let liveUser = threadKR == KERN_SUCCESS
+            ? (Double(threadTimes.user_time.seconds) + Double(threadTimes.user_time.microseconds) / 1_000_000.0)
+            : 0.0
+        let liveSys = threadKR == KERN_SUCCESS
+            ? (Double(threadTimes.system_time.seconds) + Double(threadTimes.system_time.microseconds) / 1_000_000.0)
+            : 0.0
 
-        var pct = 0.0
+        let userSec = termUser + liveUser
+        let sysSec = termSys + liveSys
+        let nowUptime = ProcessInfo.processInfo.systemUptime
+
+        var userPct = 0.0
+        var sysPct = 0.0
         if let prev = previousTaskSample {
-            let dt = now.timeIntervalSince(prev.wallTime)
-            if dt > 0.05 && dt < 30.0 && cpuSec >= prev.cpuSeconds {
-                pct = min(100.0, ((cpuSec - prev.cpuSeconds) / (dt * Double(totalCores))) * 100.0)
+            let dt = nowUptime - prev.uptime
+            if dt > 0.05 && dt < 30.0 {
+                let dUser = userSec >= prev.userSeconds ? (userSec - prev.userSeconds) : 0
+                let dSys = sysSec >= prev.systemSeconds ? (sysSec - prev.systemSeconds) : 0
+                let denom = dt * Double(totalCores)
+                userPct = min(100.0, max(0.0, (dUser / denom) * 100.0))
+                sysPct = min(100.0, max(0.0, (dSys / denom) * 100.0))
             }
         }
-        previousTaskSample = (cpuSec, now)
+        previousTaskSample = (userSec, sysSec, nowUptime)
+        let totalPct = min(100.0, userPct + sysPct)
 
         return MobileCPUSnapshot(
-            totalUsagePercent: pct,
-            userPercent: pct,
-            systemPercent: 0,
+            totalUsagePercent: totalPct,
+            userPercent: userPct,
+            systemPercent: sysPct,
             pCoreUsagePercent: 0,
             eCoreUsagePercent: 0,
             pCoreCount: pCoreCount,

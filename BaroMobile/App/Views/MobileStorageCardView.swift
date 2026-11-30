@@ -4,7 +4,22 @@ public struct MobileStorageCardView: View {
     public let storage: MobileStorageSnapshot
     public let lang: MobileResolvedLanguage
     public let isExpanded: Bool
+    public let showsExpandToggle: Bool
     public let onToggleExpand: () -> Void
+
+    public init(
+        storage: MobileStorageSnapshot,
+        lang: MobileResolvedLanguage,
+        isExpanded: Bool,
+        showsExpandToggle: Bool = true,
+        onToggleExpand: @escaping () -> Void
+    ) {
+        self.storage = storage
+        self.lang = lang
+        self.isExpanded = isExpanded
+        self.showsExpandToggle = showsExpandToggle
+        self.onToggleExpand = onToggleExpand
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -39,8 +54,10 @@ public struct MobileStorageCardView: View {
                     Text(MobileL10n.t("已用 ", "Used ", lang: lang) + MobileByteFormatter.storageSize(storage.usedBytes))
                     Spacer()
                     Text("\(MobileByteFormatter.storageSize(storage.totalBytes)) (\(Int(storage.usedPercent.rounded()))%)")
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                    if showsExpandToggle {
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
                 }
                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -79,7 +96,11 @@ public struct MobileStorageCardView: View {
         }
         .mobileBentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onToggleExpand)
+        .onTapGesture {
+            if showsExpandToggle {
+                onToggleExpand()
+            }
+        }
     }
 
     private var barTint: Color {

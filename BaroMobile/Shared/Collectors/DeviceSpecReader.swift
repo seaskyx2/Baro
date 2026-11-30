@@ -7,7 +7,8 @@ public enum DeviceSpecReader {
 
     public static func readStaticSpec(
         maxRefreshRateHz: Int = 60,
-        screenResolutionText: String = "--"
+        screenResolutionText: String = "--",
+        includeGPU: Bool = true
     ) -> MobileDeviceSpec {
         let rawMachine = sysctlString("hw.machine") ?? "Unknown"
         let simModel = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]
@@ -24,7 +25,7 @@ public enum DeviceSpecReader {
         let osPrefix = effectiveMachine.hasPrefix("iPad") ? "iPadOS" : "iOS"
         let osVersion = "\(osPrefix) \(ver.majorVersion).\(ver.minorVersion)\(ver.patchVersion > 0 ? ".\(ver.patchVersion)" : "")"
 
-        let gpuDevice = MTLCreateSystemDefaultDevice()
+        let gpuDevice = includeGPU ? MTLCreateSystemDefaultDevice() : nil
         let gpuName = gpuDevice?.name ?? "\(mapped.chip) GPU"
         let gpuFamily = detectGPUFamily(gpuDevice)
         let supportsRaytracing = gpuDevice?.supportsRaytracing ?? false

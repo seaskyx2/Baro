@@ -8,17 +8,16 @@ import os
 import re
 
 
+SAFE_SWIFT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.swift$")
+
+
 def oid(seed: str) -> str:
     return hashlib.sha1(seed.encode("utf-8")).hexdigest()[:24].upper()
 
 
-def read_existing_dev_team(pbxproj_path: str) -> str:
-    if not os.path.exists(pbxproj_path):
-        return ""
-    with open(pbxproj_path, "r", encoding="utf-8") as f:
-        text = f.read()
-    match = re.search(r"DEVELOPMENT_TEAM\s*=\s*([A-Za-z0-9]+)\s*;", text)
-    return match.group(1) if match else ""
+def plist_quote(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
 
 
 def collect_swift_files(root_dir: str, rel_subdir: str):
@@ -27,6 +26,8 @@ def collect_swift_files(root_dir: str, rel_subdir: str):
     for dirpath, _, filenames in os.walk(target_dir):
         for fn in sorted(filenames):
             if fn.endswith(".swift"):
+                if not SAFE_SWIFT_NAME_RE.match(fn):
+                    raise ValueError(f"Unsafe Swift filename rejected: {fn!r}")
                 full = os.path.join(dirpath, fn)
                 rel = os.path.relpath(full, root_dir).replace(os.sep, "/")
                 files.append(rel)
@@ -38,7 +39,6 @@ def main() -> None:
     proj_dir = os.path.join(mobile_root, "BaroMobile.xcodeproj")
     scheme_dir = os.path.join(proj_dir, "xcshareddata", "xcschemes")
     os.makedirs(scheme_dir, exist_ok=True)
-    dev_team = read_existing_dev_team(os.path.join(proj_dir, "project.pbxproj"))
 
     shared_swift = collect_swift_files(mobile_root, "Shared")
     app_swift = collect_swift_files(mobile_root, "App")
@@ -52,6 +52,7 @@ def main() -> None:
         + widget_swift
         + test_files
         + [
+            "Shared/PrivacyInfo.xcprivacy",
             "App/Assets.xcassets",
             "App/Info.plist",
             "Widget/Info.plist",
@@ -72,6 +73,8 @@ def main() -> None:
     widget_compile_bfs = [(oid("BF:WIDGET:" + p), file_refs[p], p) for p in (shared_swift + widget_swift)]
     test_compile_bfs = [(oid("BF:TEST:" + p), file_refs[p], p) for p in test_files]
     app_assets_bf = oid("BF:APP:Assets.xcassets")
+    app_privacy_bf = oid("BF:APP:PrivacyInfo.xcprivacy")
+    widget_privacy_bf = oid("BF:WIDGET:PrivacyInfo.xcprivacy")
     embed_widget_bf = oid("BF:EMBED:BaroMobileWidget.appex")
 
     # 系统 Frameworks
@@ -129,6 +132,7 @@ def main() -> None:
 
     widget_sources_phase = oid("PHASE:WIDGET:SOURCES")
     widget_frameworks_phase = oid("PHASE:WIDGET:FRAMEWORKS")
+    widget_resources_phase = oid("PHASE:WIDGET:RESOURCES")
 
     test_sources_phase = oid("PHASE:TEST:SOURCES")
     test_frameworks_phase = oid("PHASE:TEST:FRAMEWORKS")
@@ -176,6 +180,8 @@ def main() -> None:
         lines.append(f"\t\t{bf_id} /* {os.path.basename(path)} in Sources */ = {{isa = PBXBuildFile; fileRef = {fref_id} /* {path} */; }};")
 
     lines.append(f"\t\t{app_assets_bf} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {file_refs['App/Assets.xcassets']} /* Assets.xcassets */; }};")
+    lines.append(f"\t\t{app_privacy_bf} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {file_refs['Shared/PrivacyInfo.xcprivacy']} /* PrivacyInfo.xcprivacy */; }};")
+    lines.append(f"\t\t{widget_privacy_bf} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {file_refs['Shared/PrivacyInfo.xcprivacy']} /* PrivacyInfo.xcprivacy */; }};")
     lines.append(f"\t\t{embed_widget_bf} /* BaroMobileWidget.appex in Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = {widget_product_id} /* BaroMobileWidget.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};")
 
     for bf_id, fref_id, name in app_fw_bfs:
@@ -229,11 +235,13 @@ def main() -> None:
             ftype = "sourcecode.swift"
         elif p.endswith(".xcassets"):
             ftype = "folder.assetcatalog"
-        elif p.endswith(".plist"):
+        elif p.endswith(".plist") or p.endswith(".xcprivacy"):
             ftype = "text.plist.xml"
         else:
             ftype = "text"
-        lines.append(f"\t\t{fref_id} /* {p} */ = {{isa = PBXFileReference; lastKnownFileType = {ftype}; name = {os.path.basename(p)}; path = {p}; sourceTree = \"<group>\"; }};")
+        lines.append(
+            f"\t\t{fref_id} /* {p} */ = {{isa = PBXFileReference; lastKnownFileType = {ftype}; name = {plist_quote(os.path.basename(p))}; path = {plist_quote(p)}; sourceTree = \"<group>\"; }};"
+        )
 
     for k, fw_path in sys_frameworks.items():
         lines.append(f"\t\t{fw_refs[k]} /* {k}.framework */ = {{isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = {k}.framework; path = {fw_path}; sourceTree = SDKROOT; }};")
@@ -290,7 +298,7 @@ def main() -> None:
         "\t\t\tisa = PBXGroup;",
         "\t\t\tchildren = (",
     ])
-    for p in shared_swift:
+    for p in shared_swift + ["Shared/PrivacyInfo.xcprivacy"]:
         lines.append(f"\t\t\t\t{file_refs[p]} /* {p} */,")
     lines.extend([
         "\t\t\t);",
@@ -378,6 +386,7 @@ def main() -> None:
         "\t\t\tbuildPhases = (",
         f"\t\t\t\t{widget_sources_phase} /* Sources */,",
         f"\t\t\t\t{widget_frameworks_phase} /* Frameworks */,",
+        f"\t\t\t\t{widget_resources_phase} /* Resources */,",
         "\t\t\t);",
         "\t\t\tbuildRules = ();",
         "\t\t\tdependencies = ();",
@@ -440,6 +449,15 @@ def main() -> None:
         "\t\t\tbuildActionMask = 2147483647;",
         "\t\t\tfiles = (",
         f"\t\t\t\t{app_assets_bf} /* Assets.xcassets in Resources */,",
+        f"\t\t\t\t{app_privacy_bf} /* PrivacyInfo.xcprivacy in Resources */,",
+        "\t\t\t);",
+        "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
+        "\t\t};",
+        f"\t\t{widget_resources_phase} /* Resources */ = {{",
+        "\t\t\tisa = PBXResourcesBuildPhase;",
+        "\t\t\tbuildActionMask = 2147483647;",
+        "\t\t\tfiles = (",
+        f"\t\t\t\t{widget_privacy_bf} /* PrivacyInfo.xcprivacy in Resources */,",
         "\t\t\t);",
         "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
         "\t\t};",
@@ -534,7 +552,6 @@ def main() -> None:
         "\t\t\t\tASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
         "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
-    ] + ([f"\t\t\t\tDEVELOPMENT_TEAM = {dev_team};"] if dev_team else []) + [
         "\t\t\t\tINFOPLIST_FILE = App/Info.plist;",
         "\t\t\t\tLD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\");",
         "\t\t\t\tMARKETING_VERSION = 1.0.0;",
@@ -553,7 +570,6 @@ def main() -> None:
         "\t\t\t\tASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
         "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
-    ] + ([f"\t\t\t\tDEVELOPMENT_TEAM = {dev_team};"] if dev_team else []) + [
         "\t\t\t\tINFOPLIST_FILE = App/Info.plist;",
         "\t\t\t\tLD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\");",
         "\t\t\t\tMARKETING_VERSION = 1.0.0;",
@@ -571,7 +587,6 @@ def main() -> None:
         "\t\t\t\tAPPLICATION_EXTENSION_API_ONLY = YES;",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
         "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
-    ] + ([f"\t\t\t\tDEVELOPMENT_TEAM = {dev_team};"] if dev_team else []) + [
         "\t\t\t\tINFOPLIST_FILE = Widget/Info.plist;",
         "\t\t\t\tLD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\", \"@executable_path/../../Frameworks\");",
         "\t\t\t\tMARKETING_VERSION = 1.0.0;",
@@ -588,7 +603,6 @@ def main() -> None:
         "\t\t\t\tAPPLICATION_EXTENSION_API_ONLY = YES;",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
         "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
-    ] + ([f"\t\t\t\tDEVELOPMENT_TEAM = {dev_team};"] if dev_team else []) + [
         "\t\t\t\tINFOPLIST_FILE = Widget/Info.plist;",
         "\t\t\t\tLD_RUNPATH_SEARCH_PATHS = (\"$(inherited)\", \"@executable_path/Frameworks\", \"@executable_path/../../Frameworks\");",
         "\t\t\t\tMARKETING_VERSION = 1.0.0;",
@@ -604,7 +618,9 @@ def main() -> None:
         "\t\t\tbuildSettings = {",
         "\t\t\t\tBUNDLE_LOADER = \"$(TEST_HOST)\";",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
+        "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
         "\t\t\t\tGENERATE_INFOPLIST_FILE = YES;",
+        "\t\t\t\tMARKETING_VERSION = 1.0.0;",
         "\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;",
         "\t\t\t\tPRODUCT_NAME = \"$(TARGET_NAME)\";",
         "\t\t\t\tSUPPORTED_PLATFORMS = \"iphoneos iphonesimulator\";",
@@ -617,7 +633,9 @@ def main() -> None:
         "\t\t\tbuildSettings = {",
         "\t\t\t\tBUNDLE_LOADER = \"$(TEST_HOST)\";",
         "\t\t\t\tCODE_SIGN_STYLE = Automatic;",
+        "\t\t\t\tCURRENT_PROJECT_VERSION = 1;",
         "\t\t\t\tGENERATE_INFOPLIST_FILE = YES;",
+        "\t\t\t\tMARKETING_VERSION = 1.0.0;",
         "\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;",
         "\t\t\t\tPRODUCT_NAME = \"$(TARGET_NAME)\";",
         "\t\t\t\tSUPPORTED_PLATFORMS = \"iphoneos iphonesimulator\";",

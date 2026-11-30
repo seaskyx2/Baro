@@ -14,3 +14,4 @@ BaroMobile/BaroMobile.xcodeproj/*
 BaroMobile/BaroMobile.xcodeproj/xcshareddata/*
 !BaroMobile/BaroMobile.xcodeproj/xcshareddata/xcschemes/
 !BaroMobile/BaroMobile.xcodeproj/xcshareddata/xcschemes/BaroMobile.xcscheme
+BaroMobile/LocalSigning.xcconfig

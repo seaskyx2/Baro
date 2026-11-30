@@ -47,8 +47,8 @@ public struct MobileDeviceInfoCardView: View {
                 Divider().opacity(0.35)
                 Text(
                     MobileL10n.t(
-                        "Baro 严格遵守 iOS/iPadOS 沙盒安全规范，不请求任何敏感权限、不内置私有 API。受系统公开接口边界限制，苹果未对 App 开放摄氏温度传感器、实时瓦数、电池循环次数及其他 App 进程列表；热状态由系统 4 级 ThermalState 提供。",
-                        "Baro strictly follows iOS/iPadOS sandbox rules with zero permission prompts and zero private APIs. Public iOS APIs do not expose raw Celsius sensors, real-time wattage, battery cycle counts, or other apps' process lists; thermal pressure uses Apple's 4-tier ThermalState.",
+                        "Baro 严格遵守 iOS/iPadOS 沙盒安全规范，默认零权限弹窗、不联网且不内置私有 API（仅在手动开启物理气压计时按需申请「运动与健身」）。受系统公开接口边界限制，苹果未对 App 开放摄氏温度传感器、实时瓦数、电池循环次数及其他 App 进程列表；热状态由系统 4 级 ThermalState 提供。",
+                        "Baro strictly follows iOS/iPadOS sandbox rules with zero unsolicited prompts, zero network requests, and zero private APIs (Motion permission is only requested if you manually enable the barometer). Public iOS APIs do not expose raw Celsius sensors, real-time wattage, battery cycle counts, or other apps' process lists; thermal pressure uses Apple's 4-tier ThermalState.",
                         lang: lang
                     )
                 )

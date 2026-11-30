@@ -89,6 +89,23 @@ struct BaroWidgetEntryView: View {
         return net.isVPNActive ? "\(base) · VPN" : base
     }
 
+    private func batteryBadgeLabel(_ bat: MobileBatteryThermalSnapshot) -> String {
+        switch bat.batteryState {
+        case .simulator: return "SIM"
+        case .unknown: return "--"
+        default: return "\(Int(bat.batteryPercent.rounded()))%"
+        }
+    }
+
+    private func storageFreeLabel(_ storage: MobileStorageSnapshot, lang: MobileResolvedLanguage, compact: Bool = false) -> String {
+        guard storage.totalBytes > 0 else { return "--" }
+        let size = MobileByteFormatter.storageSize(storage.importantAvailableBytes)
+        if compact {
+            return MobileL10n.t("余 \(size)", "\(size) Free", lang: lang)
+        }
+        return MobileL10n.t("剩余 \(size)", "\(size) Free", lang: lang)
+    }
+
     // MARK: - Small
 
     private var smallView: some View {
@@ -142,12 +159,12 @@ struct BaroWidgetEntryView: View {
             Spacer(minLength: 0)
 
             HStack {
-                Text(MobileL10n.t("余 \(MobileByteFormatter.storageSize(storage.importantAvailableBytes))", "\(MobileByteFormatter.storageSize(storage.importantAvailableBytes)) Free", lang: lang))
+                Text(storageFreeLabel(storage, lang: lang, compact: true))
                     .font(.system(size: 10, weight: .medium).monospacedDigit())
                     .foregroundStyle(storageAccentColor(for: storage))
                     .lineLimit(1)
                 Spacer()
-                Text(bat.batteryState == .simulator ? "SIM" : "\(Int(bat.batteryPercent.rounded()))%")
+                Text(batteryBadgeLabel(bat))
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .foregroundStyle(.secondary)
                 Text(refreshTimeString)
@@ -199,6 +216,7 @@ struct BaroWidgetEntryView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .privacySensitive()
                 }
             }
             .frame(width: 112, alignment: .leading)
@@ -224,14 +242,14 @@ struct BaroWidgetEntryView: View {
                 )
                 metricBarRow(
                     title: MobileL10n.t("存储", "Storage", lang: lang),
-                    value: MobileL10n.t("余 \(MobileByteFormatter.storageSize(storage.importantAvailableBytes))", "\(MobileByteFormatter.storageSize(storage.importantAvailableBytes)) free", lang: lang),
+                    value: storageFreeLabel(storage, lang: lang, compact: true),
                     ratio: storage.usedPercent / 100.0,
                     tint: storageBarColor(for: storage)
                 )
                 metricBarRow(
                     title: MobileL10n.t("电量热态", "Power", lang: lang),
-                    value: (bat.batteryState == .simulator ? "SIM" : "\(Int(bat.batteryPercent.rounded()))%") + " · \(MobileL10n.thermalShortName(bat.thermalLevel, lang: lang))",
-                    ratio: bat.batteryPercent / 100.0,
+                    value: "\(batteryBadgeLabel(bat)) · \(MobileL10n.thermalShortName(bat.thermalLevel, lang: lang))",
+                    ratio: bat.batteryState == .unknown ? 0 : bat.batteryPercent / 100.0,
                     tint: BaroMobilePalette.thermalColor(for: bat.thermalLevel)
                 )
             }
@@ -309,12 +327,16 @@ struct BaroWidgetEntryView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(MobileL10n.t("剩余 \(MobileByteFormatter.storageSize(storage.importantAvailableBytes))", "\(MobileByteFormatter.storageSize(storage.importantAvailableBytes)) Free", lang: lang))
+                    Text(storageFreeLabel(storage, lang: lang, compact: false))
                         .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(storageAccentColor(for: storage))
                 }
                 MobileThinProgressBar(ratio: storage.usedPercent / 100.0, tint: storageBarColor(for: storage), height: 7)
-                Text("\(MobileByteFormatter.storageSize(storage.usedBytes)) / \(MobileByteFormatter.storageSize(storage.totalBytes)) (\(Int(storage.usedPercent.rounded()))%)")
+                Text(
+                    storage.totalBytes > 0
+                    ? "\(MobileByteFormatter.storageSize(storage.usedBytes)) / \(MobileByteFormatter.storageSize(storage.totalBytes)) (\(Int(storage.usedPercent.rounded()))%)"
+                    : "--"
+                )
                     .font(.system(size: 10.5).monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -329,6 +351,7 @@ struct BaroWidgetEntryView: View {
                     Text(networkBadgeLabel)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .privacySensitive()
                 }
                 thermalScaleBar(level: bat.thermalLevel)
             }
@@ -339,7 +362,7 @@ struct BaroWidgetEntryView: View {
                 HStack(spacing: 5) {
                     Image(systemName: bat.batteryState == .charging ? "battery.100percent.bolt" : "battery.75percent")
                         .foregroundStyle(BaroMobilePalette.batteryHealthy)
-                    Text(bat.batteryState == .simulator ? "Simulator" : "\(Int(bat.batteryPercent.rounded()))%")
+                    Text(bat.batteryState == .simulator ? "Simulator" : batteryBadgeLabel(bat))
                         .font(.system(size: 12, weight: .bold).monospacedDigit())
                 }
                 if bat.isLowPowerMode {
@@ -351,6 +374,7 @@ struct BaroWidgetEntryView: View {
                 Text("Up \(MobileByteFormatter.uptime(entry.snapshot.uptimeSeconds))")
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .privacySensitive()
             }
         }
         .padding(4)
@@ -383,16 +407,20 @@ struct BaroWidgetEntryView: View {
             }
             Text("RAM \(MobileByteFormatter.memorySize(mem.usedBytes)) (\(Int(mem.usedPercent.rounded()))%)")
                 .font(.system(size: 11).monospacedDigit())
-            Text(MobileL10n.t("余 ", "Free ", lang: entry.language) + "\(MobileByteFormatter.storageSize(storage.importantAvailableBytes)) · " + (bat.batteryState == .simulator ? "SIM" : "\(Int(bat.batteryPercent.rounded()))%"))
+            Text("\(storageFreeLabel(storage, lang: entry.language, compact: true)) · \(batteryBadgeLabel(bat))")
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(.secondary)
         }
+        .privacySensitive()
     }
 
     private var accessoryInlineView: some View {
         let memPct = Int(entry.snapshot.memory.usedPercent.rounded())
-        let freeStr = MobileByteFormatter.storageSize(entry.snapshot.storage.importantAvailableBytes)
+        let freeStr = entry.snapshot.storage.totalBytes > 0
+            ? MobileByteFormatter.storageSize(entry.snapshot.storage.importantAvailableBytes)
+            : "--"
         return Label("RAM \(memPct)% · \(freeStr)", systemImage: "barometer")
+            .privacySensitive()
     }
 
     private func metricBarRow(title: String, value: String, ratio: Double, tint: Color) -> some View {
@@ -427,6 +455,7 @@ struct BaroWidgetEntryView: View {
     }
 
     private func storageBarColor(for storage: MobileStorageSnapshot) -> Color {
+        guard storage.totalBytes > 0 else { return BaroMobilePalette.storage }
         if storage.importantAvailableBytes < 8_000_000_000 || storage.usedPercent >= 95.0 {
             return BaroMobilePalette.healthColor(for: .elevated)
         }
@@ -437,6 +466,7 @@ struct BaroWidgetEntryView: View {
     }
 
     private func storageAccentColor(for storage: MobileStorageSnapshot) -> Color {
+        guard storage.totalBytes > 0 else { return .secondary }
         if storage.importantAvailableBytes < 8_000_000_000 || storage.usedPercent >= 95.0 {
             return BaroMobilePalette.healthColor(for: .elevated)
         }

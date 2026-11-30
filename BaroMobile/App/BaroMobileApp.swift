@@ -15,10 +15,7 @@ struct BaroMobileApp: App {
     var body: some Scene {
         WindowGroup {
             BaroMobileRootView(coordinator: coordinator, settings: settings)
-                .onAppear {
-                    coordinator.start()
-                }
-                .onChange(of: scenePhase) { _, newPhase in
+                .onChange(of: scenePhase, initial: true) { _, newPhase in
                     coordinator.handleScenePhase(newPhase)
                 }
         }

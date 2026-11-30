@@ -1,13 +1,18 @@
 import SwiftUI
+import UIKit
 
 public struct MobileSettingsSheetView: View {
     @ObservedObject public var settings: MobileSettings
     @ObservedObject public var coordinator: MobileSamplingCoordinator
     public let spec: MobileDeviceSpec
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     public var body: some View {
         let lang = settings.resolvedLanguage
+        let baro = coordinator.snapshot.barometer
+        let baroAuthDenied = baro.authState == .denied || baro.authState == .restricted
+        let canToggleBarometer = baro.isAvailable && !baroAuthDenied
 
         NavigationStack {
             Form {
@@ -45,6 +50,26 @@ public struct MobileSettingsSheetView: View {
                         )
                     )
 
+                    if let errorMsg = coordinator.liveActivityManager.lastErrorMessage {
+                        HStack(spacing: 8) {
+                            Text(
+                                coordinator.liveActivityManager.areActivitiesEnabled
+                                ? errorMsg
+                                : MobileL10n.t("系统已关闭 Baro 的「实时活动」权限。", "Live Activities are disabled in iOS Settings.", lang: lang)
+                            )
+                            .font(.caption)
+                            .foregroundStyle(BaroMobilePalette.healthColor(for: .moderate))
+                            Spacer()
+                            if !coordinator.liveActivityManager.areActivitiesEnabled,
+                               let url = URL(string: UIApplication.openSettingsURLString) {
+                                Button(MobileL10n.t("系统设置", "Settings", lang: lang)) {
+                                    openURL(url)
+                                }
+                                .font(.caption.weight(.semibold))
+                            }
+                        }
+                    }
+
                     Picker(MobileL10n.t("实时显示模式", "Display Mode", lang: lang), selection: $settings.liveActivityMode) {
                         Text(MobileL10n.t("实时网速 (↓ / ↑)", "Network Speed (↓ / ↑)", lang: lang))
                             .tag(BaroLiveDisplayMode.networkSpeed)
@@ -80,6 +105,30 @@ public struct MobileSettingsSheetView: View {
                         MobileL10n.t("实时物理气压计（需「运动与健身」权限）", "Live Hardware Barometer (Motion Permission)", lang: lang),
                         isOn: $settings.enableBarometerLiveSensor
                     )
+                    .disabled(!canToggleBarometer)
+
+                    if !baro.isAvailable {
+                        Text(MobileL10n.t("当前设备或模拟器无物理气压传感器。", "Hardware barometer unavailable on this device/simulator.", lang: lang))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if baroAuthDenied {
+                        HStack {
+                            Text(MobileL10n.t("未授予「运动与健身」权限，气压计已停用。", "Motion & Fitness permission denied.", lang: lang))
+                                .font(.caption)
+                                .foregroundStyle(BaroMobilePalette.healthColor(for: .moderate))
+                            Spacer()
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                Button(MobileL10n.t("系统设置", "Settings", lang: lang)) {
+                                    openURL(url)
+                                }
+                                .font(.caption.weight(.semibold))
+                            }
+                        }
+                    } else if let err = coordinator.barometerLastError {
+                        Text(err)
+                            .font(.caption)
+                            .foregroundStyle(BaroMobilePalette.healthColor(for: .moderate))
+                    }
                 } header: {
                     Text(MobileL10n.t("扩展硬件传感器", "Optional Hardware Sensor", lang: lang))
                 } footer: {
@@ -92,7 +141,7 @@ public struct MobileSettingsSheetView: View {
                     LabeledContent(MobileL10n.t("系统版本", "OS Version", lang: lang), value: spec.osVersionString)
                     LabeledContent(
                         MobileL10n.t("隐私与权限", "Privacy", lang: lang),
-                        value: MobileL10n.t("零权限 · 纯只读 · 不联网", "Zero Permissions · Offline", lang: lang)
+                        value: MobileL10n.t("默认零权限（气压计按需授权）· 纯只读 · 不联网", "Default Zero Permissions (Barometer Optional) · Offline", lang: lang)
                     )
                 }
             }

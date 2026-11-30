@@ -115,6 +115,7 @@ public struct MobileBarometerCardView: View {
                 values: pressureHistory,
                 lineColor: BaroMobilePalette.barometerSeaBlue,
                 fixedMax: nil,
+                autoScaleBaseline: true,
                 valueFormatter: { String(format: "%.1f hPa", $0) }
             )
             .frame(height: 36)

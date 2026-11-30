@@ -235,9 +235,10 @@ public struct CompactBatteryThermalTile: View {
 
     public var body: some View {
         let isSim = batteryThermal.batteryState == .simulator
+        let isUnknown = batteryThermal.batteryState == .unknown
         let ringTint: Color = {
             if batteryThermal.isLowPowerMode { return BaroMobilePalette.healthColor(for: .moderate) }
-            if !isSim && batteryThermal.batteryPercent <= 15 && !batteryThermal.isPluggedIn {
+            if !isSim && !isUnknown && batteryThermal.batteryPercent <= 15 && !batteryThermal.isPluggedIn {
                 return BaroMobilePalette.healthColor(for: .elevated)
             }
             return BaroMobilePalette.batteryHealthy
@@ -256,10 +257,10 @@ public struct CompactBatteryThermalTile: View {
 
             HStack(spacing: 10) {
                 MobileCircularGaugeView(
-                    progress: batteryThermal.batteryPercent / 100.0,
-                    tint: ringTint,
+                    progress: isUnknown ? 0 : batteryThermal.batteryPercent / 100.0,
+                    tint: isUnknown ? .secondary : ringTint,
                     lineWidth: 4.5,
-                    centerLabel: isSim ? "SIM" : "\(Int(batteryThermal.batteryPercent.rounded()))%",
+                    centerLabel: isSim ? "SIM" : (isUnknown ? "--" : "\(Int(batteryThermal.batteryPercent.rounded()))%"),
                     centerFontSize: 11.5
                 )
                 .frame(width: 42, height: 42)
@@ -399,6 +400,7 @@ public struct BaroVitalsDetailSheetView: View {
                             history: coordinator.cpuHistory,
                             lang: lang,
                             isExpanded: true,
+                            showsExpandToggle: false,
                             onToggleExpand: {}
                         )
                     case .memory:
@@ -407,6 +409,7 @@ public struct BaroVitalsDetailSheetView: View {
                             history: coordinator.memoryHistory,
                             lang: lang,
                             isExpanded: true,
+                            showsExpandToggle: false,
                             onToggleExpand: {}
                         )
                     case .storage:
@@ -414,6 +417,7 @@ public struct BaroVitalsDetailSheetView: View {
                             storage: coordinator.snapshot.storage,
                             lang: lang,
                             isExpanded: true,
+                            showsExpandToggle: false,
                             onToggleExpand: {}
                         )
                     }

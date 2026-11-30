@@ -17,8 +17,19 @@ public final class MobileBarometerCollector: @unchecked Sendable {
     private var latestPressureHPa: Double?
     private var rawRelativeAltitudeMeters: Double = 0
     private var altitudeReferenceOffset: Double = 0
+    private var lastErrorMessage: String?
 
     public init() {}
+
+    deinit {
+        stop()
+    }
+
+    public var currentLastError: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return lastErrorMessage
+    }
 
     public static func currentAuthState() -> MobileBarometerAuthState {
         guard CMAltimeter.isRelativeAltitudeAvailable() else {
@@ -36,7 +47,7 @@ public final class MobileBarometerCollector: @unchecked Sendable {
     public func startIfAuthorizedOrRequested(forceRequest: Bool) {
         guard CMAltimeter.isRelativeAltitudeAvailable() else { return }
         let auth = Self.currentAuthState()
-        guard forceRequest || auth == .authorized else { return }
+        guard auth == .authorized || (forceRequest && auth == .notDetermined) else { return }
 
         lock.lock()
         guard !isRunning else {
@@ -44,17 +55,25 @@ public final class MobileBarometerCollector: @unchecked Sendable {
             return
         }
         isRunning = true
+        lastErrorMessage = nil
+        rawRelativeAltitudeMeters = 0
+        altitudeReferenceOffset = 0
         lock.unlock()
 
         altimeter.startRelativeAltitudeUpdates(to: queue) { [weak self] data, error in
             guard let self else { return }
-            self.lock.lock()
-            defer { self.lock.unlock() }
-            if error != nil {
+            if let error {
+                self.lock.lock()
                 self.isRunning = false
+                self.lastErrorMessage = error.localizedDescription
+                self.lock.unlock()
+                self.altimeter.stopRelativeAltitudeUpdates()
                 return
             }
             guard let data else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            guard self.isRunning else { return }
             // CMAltitudeData.pressure 单位为 kPa，乘 10 转换为气象标准 hPa
             self.latestPressureHPa = data.pressure.doubleValue * 10.0
             self.rawRelativeAltitudeMeters = data.relativeAltitude.doubleValue
@@ -65,9 +84,12 @@ public final class MobileBarometerCollector: @unchecked Sendable {
         lock.lock()
         let wasRunning = isRunning
         isRunning = false
+        rawRelativeAltitudeMeters = 0
+        altitudeReferenceOffset = 0
         lock.unlock()
         if wasRunning {
             altimeter.stopRelativeAltitudeUpdates()
+            queue.cancelAllOperations()
         }
     }
 

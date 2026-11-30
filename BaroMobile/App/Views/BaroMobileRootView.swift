@@ -41,6 +41,8 @@ public struct BaroMobileRootView: View {
     @State private var expandedDevice = false
     @State private var copiedSnapshot = false
     @State private var showSettings = false
+    @State private var shareItem: ShareSnapshotItem?
+    @State private var windowMotionToken = UUID()
     @State private var toastMessage: String?
     @State private var toastTint: Color = BaroMobilePalette.batteryHealthy
     @State private var toastTask: Task<Void, Never>?
@@ -52,12 +54,6 @@ public struct BaroMobileRootView: View {
 
     public var body: some View {
         let lang = settings.resolvedLanguage
-        let snapshotText = MobileSnapshotExporter.formatPlainText(
-            spec: coordinator.deviceSpec,
-            snapshot: coordinator.snapshot,
-            health: coordinator.healthSummary,
-            lang: lang
-        )
 
         GeometryReader { geo in
             let isWideLayout = geo.size.width >= 820
@@ -70,7 +66,7 @@ public struct BaroMobileRootView: View {
                 ambientAuroraBackdrop
 
                 VStack(spacing: 0) {
-                    compactCockpitHeader(lang: lang, snapshotText: snapshotText)
+                    compactCockpitHeader(lang: lang)
                         .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 16)
                         .padding(.top, 8)
                         .padding(.bottom, 8)
@@ -110,10 +106,13 @@ public struct BaroMobileRootView: View {
                 .padding(.bottom, 6)
             }
             .onAppear {
-                coordinator.setMotionHighFrequency(activeTab == .sensors || activeTab == .overview)
+                coordinator.setMotionHighFrequency(activeTab == .sensors || activeTab == .overview, token: windowMotionToken)
             }
             .onChange(of: activeTab) { _, newTab in
-                coordinator.setMotionHighFrequency(newTab == .sensors || newTab == .overview)
+                coordinator.setMotionHighFrequency(newTab == .sensors || newTab == .overview, token: windowMotionToken)
+            }
+            .onDisappear {
+                coordinator.setMotionHighFrequency(false, token: windowMotionToken)
             }
             .sheet(item: $detailSheetKind) { kind in
                 BaroVitalsDetailSheetView(kind: kind, coordinator: coordinator, lang: lang)
@@ -126,6 +125,10 @@ public struct BaroMobileRootView: View {
                     coordinator: coordinator,
                     spec: coordinator.deviceSpec
                 )
+            }
+            .sheet(item: $shareItem) { item in
+                BaroActivityShareSheet(text: item.text)
+                    .presentationDetents([.medium, .large])
             }
         }
     }
@@ -165,7 +168,7 @@ public struct BaroMobileRootView: View {
 
     // MARK: - Top Compact Cockpit Header (~66pt)
 
-    private func compactCockpitHeader(lang: MobileResolvedLanguage, snapshotText: String) -> some View {
+    private func compactCockpitHeader(lang: MobileResolvedLanguage) -> some View {
         HStack(spacing: 10) {
             BarometerDialGlyph(
                 stress: coordinator.healthSummary.needleStress,
@@ -234,13 +237,17 @@ public struct BaroMobileRootView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(MobileL10n.t("灵动岛 / 锁屏实时胶囊", "Live Activity Toggle", lang: lang))
 
-            // 脱敏快照（复制或分享）
+            // 脱敏快照（按需生成，复制设 5 分钟剪贴板过期时间或触发系统分享）
             Menu {
                 Button {
-                    UIPasteboard.general.string = snapshotText
+                    let snapshotText = makeExportSnapshotText(lang: lang)
+                    UIPasteboard.general.setItems(
+                        [["public.utf8-plain-text": snapshotText]],
+                        options: [.expirationDate: Date().addingTimeInterval(300)]
+                    )
                     copiedSnapshot = true
                     showToast(
-                        MobileL10n.t("已复制脱敏系统快照", "Sanitized Snapshot Copied", lang: lang),
+                        MobileL10n.t("已复制脱敏系统快照（5 分钟自动过期）", "Sanitized Snapshot Copied (Expires in 5m)", lang: lang),
                         tint: BaroMobilePalette.batteryHealthy
                     )
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -250,7 +257,9 @@ public struct BaroMobileRootView: View {
                     Label(MobileL10n.t("复制脱敏快照", "Copy Sanitized Snapshot", lang: lang), systemImage: "doc.on.doc")
                 }
 
-                ShareLink(item: snapshotText) {
+                Button {
+                    shareItem = ShareSnapshotItem(text: makeExportSnapshotText(lang: lang))
+                } label: {
                     Label(MobileL10n.t("分享系统快照", "Share Snapshot", lang: lang), systemImage: "square.and.arrow.up")
                 }
             } label: {
@@ -349,7 +358,7 @@ public struct BaroMobileRootView: View {
         LazyVGrid(columns: columns, spacing: 12) {
             if settings.showMotionSensorCard {
                 MobileMotionSensorCardView(
-                    motion: coordinator.liveMotion,
+                    motionStream: coordinator.motionStream,
                     magneticHistory: coordinator.magneticHistory,
                     lang: lang
                 )
@@ -438,7 +447,7 @@ public struct BaroMobileRootView: View {
             }
             if settings.showMotionSensorCard {
                 MobileMotionSensorCardView(
-                    motion: coordinator.liveMotion,
+                    motionStream: coordinator.motionStream,
                     magneticHistory: coordinator.magneticHistory,
                     lang: lang
                 )
@@ -550,4 +559,28 @@ public struct BaroMobileRootView: View {
             }
         }
     }
+
+    private func makeExportSnapshotText(lang: MobileResolvedLanguage) -> String {
+        MobileSnapshotExporter.formatPlainText(
+            spec: coordinator.deviceSpec,
+            snapshot: coordinator.snapshot,
+            health: coordinator.healthSummary,
+            lang: lang
+        )
+    }
+}
+
+private struct ShareSnapshotItem: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
+private struct BaroActivityShareSheet: UIViewControllerRepresentable {
+    let text: String
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [text], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

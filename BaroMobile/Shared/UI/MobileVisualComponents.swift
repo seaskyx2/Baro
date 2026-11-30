@@ -94,7 +94,9 @@ public struct MobileSegmentedBarView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            let visibleCount = segments.filter { $0.ratio > 0.005 }.count
+            let sumRatio = segments.reduce(0.0) { $0 + $1.ratio }
+            let scale = sumRatio > 1.0 ? (1.0 / sumRatio) : 1.0
+            let visibleCount = segments.filter { ($0.ratio * scale) > 0.005 }.count
             let gapSum = CGFloat(max(0, visibleCount - 1)) * 1.0
             let usableWidth = max(0, geo.size.width - gapSum)
             ZStack(alignment: .leading) {
@@ -102,7 +104,7 @@ public struct MobileSegmentedBarView: View {
                     .fill(Color.primary.opacity(0.10))
                 HStack(spacing: 1) {
                     ForEach(segments) { seg in
-                        let segWidth = max(0, usableWidth * min(1.0, seg.ratio))
+                        let segWidth = max(0, usableWidth * min(1.0, seg.ratio * scale))
                         if segWidth > 0.5 {
                             Rectangle()
                                 .fill(seg.color)
@@ -123,6 +125,7 @@ public struct TouchSparklineView: View {
     public let values: [Double]
     public let lineColor: Color
     public let fixedMax: Double?
+    public let autoScaleBaseline: Bool
     public let valueFormatter: ((Double) -> String)?
 
     @State private var inspectLocationX: CGFloat?
@@ -131,11 +134,13 @@ public struct TouchSparklineView: View {
         values: [Double],
         lineColor: Color,
         fixedMax: Double? = nil,
+        autoScaleBaseline: Bool = false,
         valueFormatter: ((Double) -> String)? = nil
     ) {
         self.values = values
         self.lineColor = lineColor
         self.fixedMax = fixedMax
+        self.autoScaleBaseline = autoScaleBaseline
         self.valueFormatter = valueFormatter
     }
 
@@ -149,8 +154,24 @@ public struct TouchSparklineView: View {
                 Canvas { context, canvasSize in
                     guard samples.count >= 2 else { return }
 
-                    let maxVal = max(fixedMax ?? (samples.max() ?? 1.0), 0.0001)
-                    let minVal = fixedMax != nil ? 0.0 : min(0.0, samples.min() ?? 0.0)
+                    let sampleMin = samples.min() ?? 0.0
+                    let sampleMax = samples.max() ?? 1.0
+                    let minVal: Double
+                    let maxVal: Double
+                    if let fixedMax {
+                        minVal = 0.0
+                        maxVal = max(fixedMax, 0.0001)
+                    } else if autoScaleBaseline {
+                        let rawSpan = max(0.0, sampleMax - sampleMin)
+                        let effectiveSpan = max(rawSpan, 0.5)
+                        let pad = effectiveSpan * 0.15
+                        let center = (sampleMin + sampleMax) * 0.5
+                        minVal = center - effectiveSpan * 0.5 - pad
+                        maxVal = center + effectiveSpan * 0.5 + pad
+                    } else {
+                        minVal = min(0.0, sampleMin)
+                        maxVal = max(sampleMax, 0.0001)
+                    }
                     let range = max(maxVal - minVal, 0.0001)
 
                     var points: [CGPoint] = []

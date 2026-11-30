@@ -27,37 +27,55 @@ struct BaroLiveActivityWidget: Widget {
                         Circle()
                             .fill(BaroMobilePalette.thermalColor(for: thermalLevel(for: context.state.thermalLevelRaw)))
                             .frame(width: 7, height: 7)
-                        Text(context.state.isSimulatorBattery ? "SIM" : "\(context.state.batteryPercent)%")
+                        Text(batteryLabel(context.state))
                             .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 10) {
-                        islandMetricBox(
-                            label: "↓",
-                            value: context.state.downloadRateText,
-                            tint: BaroMobilePalette.download
-                        )
-                        islandMetricBox(
-                            label: "↑",
-                            value: context.state.uploadRateText,
-                            tint: BaroMobilePalette.upload
-                        )
-                        islandMetricBox(
-                            label: "CPU",
-                            value: "\(context.state.cpuPercent)%",
-                            tint: BaroMobilePalette.pCore
-                        )
-                        islandMetricBox(
-                            label: "RAM",
-                            value: "\(context.state.memoryPercent)%",
-                            tint: BaroMobilePalette.memoryApp
-                        )
+                    if context.isStale {
+                        HStack(spacing: 6) {
+                            Image(systemName: "pause.circle.fill")
+                                .foregroundStyle(.secondary)
+                            Text("Paused ·")
+                            Text(context.state.updatedAt, style: .relative)
+                        }
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .padding(.top, 6)
+                    } else {
+                        HStack(spacing: 10) {
+                            islandMetricBox(
+                                label: "↓",
+                                value: context.state.downloadRateText,
+                                tint: BaroMobilePalette.download
+                            )
+                            islandMetricBox(
+                                label: "↑",
+                                value: context.state.uploadRateText,
+                                tint: BaroMobilePalette.upload
+                            )
+                            islandMetricBox(
+                                label: "CPU",
+                                value: "\(context.state.cpuPercent)%",
+                                tint: BaroMobilePalette.pCore
+                            )
+                            islandMetricBox(
+                                label: "RAM",
+                                value: "\(context.state.memoryPercent)%",
+                                tint: BaroMobilePalette.memoryApp
+                            )
+                        }
+                        .padding(.top, 4)
                     }
-                    .padding(.top, 4)
                 }
             } compactLeading: {
-                if context.state.displayMode == .networkSpeed {
+                if context.isStale {
+                    Text("Baro")
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                } else if context.state.displayMode == .networkSpeed {
                     HStack(spacing: 2) {
                         Text("↓")
                             .foregroundStyle(BaroMobilePalette.download)
@@ -65,13 +83,21 @@ struct BaroLiveActivityWidget: Widget {
                             .monospacedDigit()
                     }
                     .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 } else {
                     Text("CPU \(context.state.cpuPercent)%")
                         .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(BaroMobilePalette.download)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
             } compactTrailing: {
-                if context.state.displayMode == .networkSpeed {
+                if context.isStale {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.secondary)
+                } else if context.state.displayMode == .networkSpeed {
                     HStack(spacing: 2) {
                         Text("↑")
                             .foregroundStyle(BaroMobilePalette.upload)
@@ -79,10 +105,14 @@ struct BaroLiveActivityWidget: Widget {
                             .monospacedDigit()
                     }
                     .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 } else {
                     Text("RAM \(context.state.memoryPercent)%")
                         .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(BaroMobilePalette.upload)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
             } minimal: {
                 BarometerDialGlyph(
@@ -105,7 +135,26 @@ struct BaroLiveActivityWidget: Widget {
             )
             .frame(width: 30, height: 30)
 
-            if context.state.displayMode == .networkSpeed {
+            if context.isStale {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "pause.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.white.opacity(0.75))
+                        Text("Baro · \(context.attributes.deviceModelName)")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                    }
+                    HStack(spacing: 4) {
+                        Text("后台已暂停 · 更新于")
+                        Text(context.state.updatedAt, style: .relative)
+                    }
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .lineLimit(1)
+                }
+            } else if context.state.displayMode == .networkSpeed {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 10) {
                         HStack(spacing: 3) {
@@ -129,6 +178,7 @@ struct BaroLiveActivityWidget: Widget {
                         .foregroundStyle(.white.opacity(0.75))
                         .lineLimit(1)
                 }
+                .privacySensitive()
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("CPU \(context.state.cpuPercent)% · RAM \(context.state.memoryPercent)%")
@@ -139,6 +189,7 @@ struct BaroLiveActivityWidget: Widget {
                         .foregroundStyle(.white.opacity(0.75))
                         .lineLimit(1)
                 }
+                .privacySensitive()
             }
 
             Spacer(minLength: 4)
@@ -148,7 +199,7 @@ struct BaroLiveActivityWidget: Widget {
                     Circle()
                         .fill(BaroMobilePalette.thermalColor(for: thermal))
                         .frame(width: 7, height: 7)
-                    Text(context.state.isSimulatorBattery ? "SIM" : "\(context.state.batteryPercent)%")
+                    Text(batteryLabel(context.state))
                         .font(.system(size: 12, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
                 }
@@ -159,6 +210,12 @@ struct BaroLiveActivityWidget: Widget {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+    }
+
+    private func batteryLabel(_ state: BaroLiveAttributes.ContentState) -> String {
+        if state.isSimulatorBattery { return "SIM" }
+        if state.batteryPercent < 0 { return "--" }
+        return "\(state.batteryPercent)%"
     }
 
     private func islandMetricBox(label: String, value: String, tint: Color) -> some View {

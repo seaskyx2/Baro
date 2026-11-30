@@ -2,15 +2,26 @@ import SwiftUI
 import UIKit
 
 public struct MobileMotionSensorCardView: View {
-    public let motion: MobileMotionSensorSnapshot
+    @ObservedObject public var motionStream: MobileMotionStream
     public let magneticHistory: [Double]
     public let lang: MobileResolvedLanguage
 
     @State private var wasLevelAligned = false
 
+    public init(
+        motionStream: MobileMotionStream,
+        magneticHistory: [Double],
+        lang: MobileResolvedLanguage
+    ) {
+        self.motionStream = motionStream
+        self.magneticHistory = magneticHistory
+        self.lang = lang
+    }
+
     public var body: some View {
+        let motion = motionStream.snapshot
         let isStrongMagnetic = motion.magneticFieldMicroTesla >= 100.0
-        let isLevel = abs(motion.pitchDegrees) <= 0.8 && abs(motion.rollDegrees) <= 0.8
+        let isLevel = motion.isAvailable && abs(motion.pitchDegrees) <= 0.8 && abs(motion.rollDegrees) <= 0.8
 
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
@@ -88,6 +99,15 @@ public struct MobileMotionSensorCardView: View {
                     )
                     .frame(height: 30)
                 }
+            } else if motion.isHardwareAvailable {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(MobileL10n.t("正在唤醒 30Hz IMU 传感器…", "Waking 30Hz IMU sensor…", lang: lang))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
             } else {
                 Text(MobileL10n.t("模拟器无实体 IMU 传感器，请在真机上查看 30Hz 水平仪与磁场实时读数。", "Physical IMU sensors are unavailable on simulator. Run on a real device for live 30Hz level and magnetometer readings.", lang: lang))
                     .font(.system(size: 12))

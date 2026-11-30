@@ -5,7 +5,24 @@ public struct MobileCPUCardView: View {
     public let history: [Double]
     public let lang: MobileResolvedLanguage
     public let isExpanded: Bool
+    public let showsExpandToggle: Bool
     public let onToggleExpand: () -> Void
+
+    public init(
+        cpu: MobileCPUSnapshot,
+        history: [Double],
+        lang: MobileResolvedLanguage,
+        isExpanded: Bool,
+        showsExpandToggle: Bool = true,
+        onToggleExpand: @escaping () -> Void
+    ) {
+        self.cpu = cpu
+        self.history = history
+        self.lang = lang
+        self.isExpanded = isExpanded
+        self.showsExpandToggle = showsExpandToggle
+        self.onToggleExpand = onToggleExpand
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -57,7 +74,7 @@ public struct MobileCPUCardView: View {
                 Text(MobileL10n.t("沙盒策略下显示当前应用 CPU 占比", "Showing app-level CPU under iOS sandbox", lang: lang))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
-            } else if !cpu.perCoreLoads.isEmpty {
+            } else if showsExpandToggle && !cpu.perCoreLoads.isEmpty {
                 HStack {
                     Text(MobileL10n.t("点击查看全部 \(cpu.totalCoreCount) 核负载", "Tap for all \(cpu.totalCoreCount) cores", lang: lang))
                         .font(.system(size: 10.5, weight: .medium))
@@ -77,7 +94,11 @@ public struct MobileCPUCardView: View {
         }
         .mobileBentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onToggleExpand)
+        .onTapGesture {
+            if showsExpandToggle {
+                onToggleExpand()
+            }
+        }
     }
 
     private func clusterBarRow(label: String, percent: Double, tint: Color) -> some View {

@@ -21,7 +21,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var previousSample: (totals: [String: InterfaceTotals], timestamp: Date)?
+    private var previousSample: (totals: [String: InterfaceTotals], uptime: TimeInterval)?
     private var sessionDownloadBytes: UInt64 = 0
     private var sessionUploadBytes: UInt64 = 0
     private var pathState = PathSnapshotState()
@@ -83,8 +83,9 @@ public final class MobileNetworkCollector: @unchecked Sendable {
     ) -> (deltaIn: UInt64, deltaOut: UInt64) {
         var totalIn: UInt64 = 0
         var totalOut: UInt64 = 0
-        // 设定合理上限：每秒不超过 2 GiB 防止驱动重置导致的假尖峰
-        let maxReasonableDelta = UInt64(max(1.0, elapsedSeconds) * 2_147_483_648.0)
+        // 按移动链路合理峰值（500 MB/s）结合 32 位半幅硬顶（1.5 GB）防止驱动清零重置在长间隔（>=2s）下逃逸
+        let rateCap = UInt64(max(0.5, elapsedSeconds) * 500_000_000.0)
+        let maxReasonableDelta = min(rateCap, 1_500_000_000)
 
         for (iface, curr) in currentTotals {
             guard let old = previousTotals[iface] else { continue }
@@ -102,7 +103,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
 
     public func sample(cellularRadioTech: String? = nil) -> MobileNetworkSnapshot {
         let info = readInterfaceTotalsAndIPv4()
-        let now = Date()
+        let nowUptime = ProcessInfo.processInfo.systemUptime
 
         lock.lock()
         defer { lock.unlock() }
@@ -111,7 +112,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
         var uploadSpeed = 0.0
 
         if let prev = previousSample {
-            let dt = now.timeIntervalSince(prev.timestamp)
+            let dt = nowUptime - prev.uptime
             if dt > 0.05 && dt < 30.0 {
                 let delta = Self.computeSafeTrafficDelta(
                     currentTotals: info.totals,
@@ -125,9 +126,26 @@ public final class MobileNetworkCollector: @unchecked Sendable {
             }
         }
 
-        previousSample = (info.totals, now)
+        previousSample = (info.totals, nowUptime)
 
-        let primaryInterface = info.order.first(where: { info.ipv4Map[$0] != nil })
+        let hasAddress: (String) -> Bool = { iface in
+            info.ipv4Map[iface] != nil || info.ipv6Interfaces.contains(iface)
+        }
+        let preferredPrefix: String? = {
+            guard pathState.hasUpdated else { return nil }
+            switch pathState.type {
+            case .cellular: return "pdp_ip"
+            case .wifi, .wired: return "en"
+            case .other, .disconnected: return nil
+            }
+        }()
+
+        let primaryInterface = (preferredPrefix.flatMap { prefix in
+            info.order.first(where: { $0.hasPrefix(prefix) && hasAddress($0) })
+                ?? info.order.first(where: { $0.hasPrefix(prefix) })
+        })
+            ?? info.order.first(where: { info.ipv4Map[$0] != nil })
+            ?? info.order.first(where: { info.ipv6Interfaces.contains($0) })
             ?? info.order.first(where: { $0.hasPrefix("en") })
             ?? info.order.first
             ?? "--"
@@ -136,7 +154,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
         let resolvedType: MobileNetworkType
         if pathState.hasUpdated {
             resolvedType = pathState.type
-        } else if !info.ipv4Map.isEmpty {
+        } else if !info.ipv4Map.isEmpty || !info.ipv6Interfaces.isEmpty {
             resolvedType = primaryInterface.hasPrefix("pdp_ip") ? .cellular : .wifi
         } else {
             resolvedType = .disconnected
@@ -161,18 +179,20 @@ public final class MobileNetworkCollector: @unchecked Sendable {
     private func readInterfaceTotalsAndIPv4() -> (
         totals: [String: InterfaceTotals],
         ipv4Map: [String: String],
+        ipv6Interfaces: Set<String>,
         order: [String],
         isVPNActive: Bool,
         hasIPv6: Bool
     ) {
         var ifap: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifap) == 0, let firstAddr = ifap else {
-            return ([:], [:], [], false, false)
+            return ([:], [:], [], [], false, false)
         }
         defer { freeifaddrs(firstAddr) }
 
         var totals: [String: InterfaceTotals] = [:]
         var ipv4Map: [String: String] = [:]
+        var ipv6Interfaces: Set<String> = []
         var interfaceOrder: [String] = []
         var isVPNActive = false
         var hasIPv6 = false
@@ -202,6 +222,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
                         ipv4Map[name] = ip
                     } else if family == AF_INET6, let ip6 = numericAddress(addr), !ip6.hasPrefix("fe80:") {
                         hasIPv6 = true
+                        ipv6Interfaces.insert(name)
                     }
                 } else if Self.isVPNInterface(name) {
                     if family == AF_INET, let ip = numericAddress(addr), !ip.hasPrefix("169.254.") {
@@ -214,7 +235,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
             ptr = current.pointee.ifa_next
         }
 
-        return (totals, ipv4Map, interfaceOrder, isVPNActive, hasIPv6)
+        return (totals, ipv4Map, ipv6Interfaces, interfaceOrder, isVPNActive, hasIPv6)
     }
 
     private func numericAddress(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {

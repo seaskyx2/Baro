@@ -4,6 +4,38 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
+/// 独立高频 IMU 状态通道（避免 30Hz 回调触发整个根视图与其它卡片重绘）
+@MainActor
+public final class MobileMotionStream: ObservableObject {
+    @Published public var snapshot: MobileMotionSensorSnapshot = .empty
+
+    public init() {}
+}
+
+private final class CoalescedMotionBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var latest: MobileMotionSensorSnapshot?
+    private var scheduled = false
+
+    func enqueue(_ snap: MobileMotionSensorSnapshot) -> Bool {
+        lock.lock()
+        latest = snap
+        let shouldDispatch = !scheduled
+        if shouldDispatch { scheduled = true }
+        lock.unlock()
+        return shouldDispatch
+    }
+
+    func drain() -> MobileMotionSensorSnapshot? {
+        lock.lock()
+        let snap = latest
+        latest = nil
+        scheduled = false
+        lock.unlock()
+        return snap
+    }
+}
+
 @MainActor
 public final class MobileSamplingCoordinator: ObservableObject {
     @Published public private(set) var deviceSpec: MobileDeviceSpec
@@ -15,12 +47,13 @@ public final class MobileSamplingCoordinator: ObservableObject {
     @Published public private(set) var uploadHistory: [Double] = []
     @Published public private(set) var magneticHistory: [Double] = []
     @Published public private(set) var pressureHistory: [Double] = []
-    @Published public private(set) var liveMotion: MobileMotionSensorSnapshot = .empty
     @Published public private(set) var isLiveActivityActive: Bool = false
     @Published public private(set) var isPaused: Bool = false
+    @Published public private(set) var barometerLastError: String?
 
     public let settings: MobileSettings
     public let liveActivityManager = BaroLiveActivityManager()
+    public let motionStream = MobileMotionStream()
 
     private let cpuCollector = MobileCPUCollector()
     private let memoryCollector = MobileMemoryCollector()
@@ -40,18 +73,27 @@ public final class MobileSamplingCoordinator: ObservableObject {
 
     private var samplingTimer: Timer?
     private var cancellables: Set<AnyCancellable> = []
-    private var memoryWarningExpiresAt: Date = .distantPast
-    private var lastStorageSampleAt: Date = .distantPast
+    private var memoryWarningExpiresUptime: TimeInterval = -.infinity
+    private var lastStorageSampleUptime: TimeInterval = -.infinity
+    private var lastWidgetReloadUptime: TimeInterval = -.infinity
     private var cachedStorage: MobileStorageSnapshot = .empty
-    private var motionHighFrequencyRequested: Bool = false
+    private var highFrequencyTokens: Set<UUID> = []
+    private var hasStartedOnce: Bool = false
+    private var wasInBackground: Bool = false
+    private let coalescedMotion = CoalescedMotionBuffer()
 
     public init(settings: MobileSettings) {
         self.settings = settings
         self.deviceSpec = DeviceSpecReader.readStaticSpec()
         self.isLiveActivityActive = liveActivityManager.isActive
+        let coalescer = self.coalescedMotion
         motionCollector.setLiveUpdateHandler { [weak self] snap in
+            guard coalescer.enqueue(snap) else { return }
             Task { @MainActor [weak self] in
-                self?.liveMotion = snap
+                guard let self,
+                      let latest = coalescer.drain(),
+                      self.motionCollector.isCurrentlyRunning else { return }
+                self.motionStream.snapshot = latest
             }
         }
         updateDisplayMetrics()
@@ -59,6 +101,11 @@ public final class MobileSamplingCoordinator: ObservableObject {
     }
 
     public func start() {
+        if hasStartedOnce && !isPaused && samplingTimer != nil {
+            return
+        }
+        hasStartedOnce = true
+        wasInBackground = false
         isPaused = false
         updateDisplayMetrics()
         liveActivityManager.syncExistingActivities()
@@ -76,23 +123,34 @@ public final class MobileSamplingCoordinator: ObservableObject {
         samplingTimer = nil
         motionCollector.stop()
         barometerCollector.stop()
+        motionStream.snapshot = motionCollector.sample()
     }
 
-    public func setMotionHighFrequency(_ highFrequency: Bool) {
-        motionHighFrequencyRequested = highFrequency
+    public func setMotionHighFrequency(_ highFrequency: Bool, token: UUID) {
+        if highFrequency {
+            highFrequencyTokens.insert(token)
+        } else {
+            highFrequencyTokens.remove(token)
+        }
         syncMotionSensorState()
     }
 
-    private func syncMotionSensorState() {
-        guard !isPaused, settings.showMotionSensorCard else {
+    private func syncMotionSensorState(showMotionCard: Bool? = nil) {
+        let shouldShowCard = showMotionCard ?? settings.showMotionSensorCard
+        guard !isPaused, shouldShowCard else {
             motionCollector.stop()
+            motionStream.snapshot = motionCollector.sample()
             return
         }
-        if motionHighFrequencyRequested {
+        if !highFrequencyTokens.isEmpty {
             motionCollector.start(highFrequency: true)
+            if !motionStream.snapshot.isAvailable {
+                motionStream.snapshot = motionCollector.sample()
+            }
         } else {
             // 非传感舱位时暂停高耗电 IMU，切回即刻 30Hz 响应
             motionCollector.stop()
+            motionStream.snapshot = motionCollector.sample()
         }
     }
 
@@ -114,15 +172,23 @@ public final class MobileSamplingCoordinator: ObservableObject {
     }
 
     public func enableBarometer() {
-        settings.enableBarometerLiveSensor = true
-        barometerCollector.startIfAuthorizedOrRequested(forceRequest: true)
-        performSample(forceStorage: false)
+        if settings.enableBarometerLiveSensor {
+            if !isPaused {
+                barometerCollector.startIfAuthorizedOrRequested(forceRequest: true)
+            }
+            performSample(forceStorage: false)
+        } else {
+            settings.enableBarometerLiveSensor = true
+        }
     }
 
     public func disableBarometer() {
-        settings.enableBarometerLiveSensor = false
-        barometerCollector.stop()
-        performSample(forceStorage: false)
+        if !settings.enableBarometerLiveSensor {
+            barometerCollector.stop()
+            performSample(forceStorage: false)
+        } else {
+            settings.enableBarometerLiveSensor = false
+        }
     }
 
     public func resetBarometerAltitude() {
@@ -133,12 +199,17 @@ public final class MobileSamplingCoordinator: ObservableObject {
     public func handleScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .active:
-            resetBaselines()
-            start()
-            WidgetCenter.shared.reloadAllTimelines()
+            if !hasStartedOnce || wasInBackground || isPaused {
+                resetBaselines()
+                start()
+            } else {
+                updateDisplayMetrics()
+            }
+            reloadWidgetsIfNeeded(force: false)
         case .inactive:
             break
         case .background:
+            wasInBackground = true
             stop()
             resetBaselines()
         @unknown default:
@@ -149,7 +220,15 @@ public final class MobileSamplingCoordinator: ObservableObject {
     public func refreshNow() {
         updateDisplayMetrics()
         performSample(forceStorage: true)
-        WidgetCenter.shared.reloadAllTimelines()
+        reloadWidgetsIfNeeded(force: true)
+    }
+
+    private func reloadWidgetsIfNeeded(force: Bool) {
+        let nowUptime = ProcessInfo.processInfo.systemUptime
+        if force || (nowUptime - lastWidgetReloadUptime) >= 60.0 {
+            lastWidgetReloadUptime = nowUptime
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     public func resetBaselines() {
@@ -157,16 +236,18 @@ public final class MobileSamplingCoordinator: ObservableObject {
         networkCollector.resetBaseline()
     }
 
-    private func rescheduleTimer() {
+    private func rescheduleTimer(baseInterval: TimeInterval? = nil, adaptToLowPower: Bool? = nil) {
         samplingTimer?.invalidate()
+        samplingTimer = nil
         guard !isPaused else { return }
 
-        let baseInterval = settings.refreshInterval
+        let resolvedBase = baseInterval ?? settings.refreshInterval
+        let shouldAdapt = adaptToLowPower ?? settings.adaptToLowPower
         let effectiveInterval: TimeInterval
-        if settings.adaptToLowPower && ProcessInfo.processInfo.isLowPowerModeEnabled {
-            effectiveInterval = min(30.0, baseInterval * 2.0)
+        if shouldAdapt && ProcessInfo.processInfo.isLowPowerModeEnabled {
+            effectiveInterval = min(30.0, resolvedBase * 2.0)
         } else {
-            effectiveInterval = baseInterval
+            effectiveInterval = resolvedBase
         }
 
         let timer = Timer.scheduledTimer(withTimeInterval: effectiveInterval, repeats: true) { [weak self] _ in
@@ -180,19 +261,21 @@ public final class MobileSamplingCoordinator: ObservableObject {
 
     private func performSample(forceStorage: Bool) {
         let now = Date()
+        let nowUptime = ProcessInfo.processInfo.systemUptime
         let cpuSnap = cpuCollector.sample()
-        let memoryWarning = now < memoryWarningExpiresAt
-        let memSnap = memoryCollector.sample(memoryWarningActive: memoryWarning)
+        let memoryWarning = nowUptime < memoryWarningExpiresUptime
+        let memSnap = memoryCollector.sample(memoryWarningActive: memoryWarning, includeProcessBudget: true)
         let radioTech = mediaDisplayCollector.currentCellularRadioTech()
         let netSnap = networkCollector.sample(cellularRadioTech: radioTech)
         let batSnap = batteryThermalCollector.sample()
         let motionSnap = motionCollector.sample()
         let mediaSnap = mediaDisplayCollector.sample()
         let baroSnap = barometerCollector.sample()
+        barometerLastError = barometerCollector.currentLastError
 
-        if forceStorage || now.timeIntervalSince(lastStorageSampleAt) >= 5.0 {
+        if forceStorage || (nowUptime - lastStorageSampleUptime) >= 5.0 {
             cachedStorage = storageCollector.sample()
-            lastStorageSampleAt = now
+            lastStorageSampleUptime = nowUptime
         }
 
         let newSnap = MobileSystemSnapshot(
@@ -212,7 +295,7 @@ public final class MobileSamplingCoordinator: ObservableObject {
         memoryBuffer.append(memSnap.usedPercent)
         downloadBuffer.append(netSnap.downloadBytesPerSec)
         uploadBuffer.append(netSnap.uploadBytesPerSec)
-        if motionSnap.isAvailable {
+        if motionCollector.isCurrentlyRunning && motionSnap.isAvailable {
             magneticBuffer.append(motionSnap.magneticFieldMicroTesla)
         }
         if let hpa = baroSnap.pressureHPa, baroSnap.isRunning {
@@ -226,7 +309,9 @@ public final class MobileSamplingCoordinator: ObservableObject {
         uploadHistory = uploadBuffer.values
         magneticHistory = magneticBuffer.values
         pressureHistory = pressureBuffer.values
-        liveMotion = motionSnap
+        if !motionCollector.isCurrentlyRunning || !motionStream.snapshot.isAvailable {
+            motionStream.snapshot = motionSnap
+        }
         healthSummary = MobileHealthAnalyzer.analyze(
             snapshot: newSnap,
             language: settings.resolvedLanguage
@@ -242,9 +327,10 @@ public final class MobileSamplingCoordinator: ObservableObject {
     }
 
     private func updateDisplayMetrics() {
-        let activeScene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first
+        let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = windowScenes.first(where: { $0.activationState == .foregroundActive })
+            ?? windowScenes.first(where: { $0.activationState == .foregroundInactive })
+            ?? windowScenes.first
         guard let screen = activeScene?.screen else { return }
 
         let fps = screen.maximumFramesPerSecond
@@ -258,24 +344,25 @@ public final class MobileSamplingCoordinator: ObservableObject {
     }
 
     private func observeSystemNotifications() {
+        // Combine @Published 在 willSet 发送新值，闭包必须直接使用传入的新值而非回读 self.settings.*
         settings.$refreshInterval
             .dropFirst()
-            .sink { [weak self] _ in
-                self?.rescheduleTimer()
+            .sink { [weak self] newInterval in
+                self?.rescheduleTimer(baseInterval: newInterval)
             }
             .store(in: &cancellables)
 
         settings.$adaptToLowPower
             .dropFirst()
-            .sink { [weak self] _ in
-                self?.rescheduleTimer()
+            .sink { [weak self] newAdapt in
+                self?.rescheduleTimer(adaptToLowPower: newAdapt)
             }
             .store(in: &cancellables)
 
         settings.$showMotionSensorCard
             .dropFirst()
-            .sink { [weak self] _ in
-                self?.syncMotionSensorState()
+            .sink { [weak self] showMotion in
+                self?.syncMotionSensorState(showMotionCard: showMotion)
             }
             .store(in: &cancellables)
 
@@ -292,7 +379,8 @@ public final class MobileSamplingCoordinator: ObservableObject {
                 self.liveActivityManager.update(
                     snapshot: self.snapshot,
                     health: self.healthSummary,
-                    mode: newMode
+                    mode: newMode,
+                    force: true
                 )
             }
             .store(in: &cancellables)
@@ -314,32 +402,39 @@ public final class MobileSamplingCoordinator: ObservableObject {
 
         settings.$language
             .dropFirst()
-            .sink { [weak self] _ in
+            .sink { [weak self] newLanguage in
                 guard let self else { return }
                 self.healthSummary = MobileHealthAnalyzer.analyze(
                     snapshot: self.snapshot,
-                    language: self.settings.resolvedLanguage
+                    language: MobileL10n.resolve(newLanguage)
                 )
             }
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.memoryWarningExpiresAt = Date().addingTimeInterval(15)
-                self?.performSample(forceStorage: false)
+                guard let self else { return }
+                self.memoryWarningExpiresUptime = ProcessInfo.processInfo.systemUptime + 15.0
+                guard !self.isPaused else { return }
+                self.performSample(forceStorage: false)
             }
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.performSample(forceStorage: false)
+                guard let self, !self.isPaused else { return }
+                self.performSample(forceStorage: false)
             }
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.rescheduleTimer()
-                self?.performSample(forceStorage: false)
+                guard let self, !self.isPaused else { return }
+                self.rescheduleTimer()
+                self.performSample(forceStorage: false)
             }
             .store(in: &cancellables)
     }

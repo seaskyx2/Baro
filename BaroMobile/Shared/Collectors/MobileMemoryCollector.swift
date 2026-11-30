@@ -15,7 +15,7 @@ public final class MobileMemoryCollector: @unchecked Sendable {
         self.pageSize = UInt64(pageSizeValue > 0 ? pageSizeValue : 16_384)
     }
 
-    public func sample(memoryWarningActive: Bool = false) -> MobileMemorySnapshot {
+    public func sample(memoryWarningActive: Bool = false, includeProcessBudget: Bool = true) -> MobileMemorySnapshot {
         var vmStats = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride)
 
@@ -42,7 +42,8 @@ public final class MobileMemoryCollector: @unchecked Sendable {
         let rawUsed = appBytes + wiredBytes + compressedBytes
         let usedBytes = min(totalMemoryBytes, rawUsed)
         let freeBytes = totalMemoryBytes >= usedBytes ? (totalMemoryBytes - usedBytes) : 0
-        let appAvailable = readAppAvailableMemory()
+        // WidgetKit 等扩展进程自身 Jetsam 限额约 30MB，不代表整机可用内存，需通过 includeProcessBudget: false 跳过
+        let appAvailable = includeProcessBudget ? readAppAvailableMemory() : 0
         let pressure = Self.evaluatePressure(
             usedBytes: usedBytes,
             totalBytes: totalMemoryBytes,
@@ -84,8 +85,6 @@ public final class MobileMemoryCollector: @unchecked Sendable {
 
     private func readAppAvailableMemory() -> UInt64 {
         #if os(iOS) && !targetEnvironment(simulator) && canImport(os)
-        return UInt64(os_proc_available_memory())
-        #elseif os(iOS) && canImport(os)
         return UInt64(os_proc_available_memory())
         #else
         return 0

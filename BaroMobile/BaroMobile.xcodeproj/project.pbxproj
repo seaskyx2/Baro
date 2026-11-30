@@ -37,10 +37,8 @@
 		D9C96B3BB2002D9F2590DBAF /* MobileMediaDisplayCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */; };
 		61A64D943257C84B5D3F149A /* MobileMemoryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */; };
 		CEED9B3C7E32A6EF85A94495 /* MobileMotionSensorCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */; };
-		7EF5CD37DECF87228E0C9665 /* MobileNetworkCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */; };
 		101F74E585F2600C1AE3F559 /* MobileSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */; };
 		460EA1607C1C4BEB02255E26 /* MobileStorageCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */; };
-		86B0763D8F96455327D2CC8F /* MobileThermalBatteryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */; };
 		5ED45917664644AA6DCE08D6 /* DeviceSpecReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */; };
 		F9EF69FF49C6FE5755A521B3 /* MobileBatteryThermalCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */; };
 		91F62B40A5BF23B2EA6B0FB8 /* MobileCPUCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */; };
@@ -64,6 +62,8 @@
 		D6B3E97DEE4BEB0E42E09E44 /* RefreshBaroWidgetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */; };
 		AB3770E6DBA37A7CDD4A86FE /* BaroMobileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */; };
 		744A9C8B4A9AA8D91B279076 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 19D8AA9BE7148EFA7E3FC37C /* Assets.xcassets */; };
+		03626045C011AE46A697DDD7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8E3B116F4D910C3DE9F4D800 /* PrivacyInfo.xcprivacy */; };
+		05E2502F3EFBE68203A4E3DB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8E3B116F4D910C3DE9F4D800 /* PrivacyInfo.xcprivacy */; };
 		5EF557CCD80863AA1DE92A95 /* BaroMobileWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0172B0E611C5F0907A9432E7 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */; };
 		CBA285A6D2FA28D18536EADD /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3BB1FBA46C80B26DFE4190AD /* UIKit.framework */; };
@@ -117,49 +117,48 @@
 		77E866530611323F2B1E9BEB /* BaroMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BaroMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BaroMobileWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F3B4F207E6337F664D6D3CB5 /* BaroMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BaroMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceSpecReader.swift; path = Shared/Collectors/DeviceSpecReader.swift; sourceTree = "<group>"; };
-		7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBatteryThermalCollector.swift; path = Shared/Collectors/MobileBatteryThermalCollector.swift; sourceTree = "<group>"; };
-		2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileCPUCollector.swift; path = Shared/Collectors/MobileCPUCollector.swift; sourceTree = "<group>"; };
-		3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMemoryCollector.swift; path = Shared/Collectors/MobileMemoryCollector.swift; sourceTree = "<group>"; };
-		8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileNetworkCollector.swift; path = Shared/Collectors/MobileNetworkCollector.swift; sourceTree = "<group>"; };
-		E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileStorageCollector.swift; path = Shared/Collectors/MobileStorageCollector.swift; sourceTree = "<group>"; };
-		A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileHealthAnalyzer.swift; path = Shared/Diagnostics/MobileHealthAnalyzer.swift; sourceTree = "<group>"; };
-		0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSnapshotExporter.swift; path = Shared/Diagnostics/MobileSnapshotExporter.swift; sourceTree = "<group>"; };
-		24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileByteFormatter.swift; path = Shared/Formatting/MobileByteFormatter.swift; sourceTree = "<group>"; };
-		448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileL10n.swift; path = Shared/Formatting/MobileL10n.swift; sourceTree = "<group>"; };
-		94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveAttributes.swift; path = Shared/Models/BaroLiveAttributes.swift; sourceTree = "<group>"; };
-		42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSettings.swift; path = Shared/Models/MobileSettings.swift; sourceTree = "<group>"; };
-		8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSystemSnapshot.swift; path = Shared/Models/MobileSystemSnapshot.swift; sourceTree = "<group>"; };
-		3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileRingBuffer.swift; path = Shared/Storage/MobileRingBuffer.swift; sourceTree = "<group>"; };
-		840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileTheme.swift; path = Shared/UI/BaroMobileTheme.swift; sourceTree = "<group>"; };
-		9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileVisualComponents.swift; path = Shared/UI/MobileVisualComponents.swift; sourceTree = "<group>"; };
-		9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileApp.swift; path = App/BaroMobileApp.swift; sourceTree = "<group>"; };
-		C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBarometerCollector.swift; path = App/Collectors/MobileBarometerCollector.swift; sourceTree = "<group>"; };
-		1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMediaDisplayCollector.swift; path = App/Collectors/MobileMediaDisplayCollector.swift; sourceTree = "<group>"; };
-		95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMotionSensorCollector.swift; path = App/Collectors/MobileMotionSensorCollector.swift; sourceTree = "<group>"; };
-		3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveActivityManager.swift; path = App/Coordinator/BaroLiveActivityManager.swift; sourceTree = "<group>"; };
-		37467EE9D81A8F492419C4C8 /* App/Coordinator/MobileSamplingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSamplingCoordinator.swift; path = App/Coordinator/MobileSamplingCoordinator.swift; sourceTree = "<group>"; };
-		92EA34FC3D9F2909873D1DB1 /* App/Views/BaroCompactVitalsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroCompactVitalsViews.swift; path = App/Views/BaroCompactVitalsViews.swift; sourceTree = "<group>"; };
-		D2BD6833A1D032AEF5750E1B /* App/Views/BaroMobileRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileRootView.swift; path = App/Views/BaroMobileRootView.swift; sourceTree = "<group>"; };
-		5171F95AAFD2F9D3E73E983E /* App/Views/MobileBarometerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBarometerCardView.swift; path = App/Views/MobileBarometerCardView.swift; sourceTree = "<group>"; };
-		91F45CA7F06767408923F454 /* App/Views/MobileCPUCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileCPUCardView.swift; path = App/Views/MobileCPUCardView.swift; sourceTree = "<group>"; };
-		CE86F2AE9DE88280C7A7F1FD /* App/Views/MobileDeviceInfoCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileDeviceInfoCardView.swift; path = App/Views/MobileDeviceInfoCardView.swift; sourceTree = "<group>"; };
-		60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMediaDisplayCardView.swift; path = App/Views/MobileMediaDisplayCardView.swift; sourceTree = "<group>"; };
-		D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMemoryCardView.swift; path = App/Views/MobileMemoryCardView.swift; sourceTree = "<group>"; };
-		F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMotionSensorCardView.swift; path = App/Views/MobileMotionSensorCardView.swift; sourceTree = "<group>"; };
-		37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileNetworkCardView.swift; path = App/Views/MobileNetworkCardView.swift; sourceTree = "<group>"; };
-		B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSettingsSheetView.swift; path = App/Views/MobileSettingsSheetView.swift; sourceTree = "<group>"; };
-		403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileStorageCardView.swift; path = App/Views/MobileStorageCardView.swift; sourceTree = "<group>"; };
-		26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileThermalBatteryCardView.swift; path = App/Views/MobileThermalBatteryCardView.swift; sourceTree = "<group>"; };
-		4E95E46408CD077E64953B2B /* Widget/BaroLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveActivityWidget.swift; path = Widget/BaroLiveActivityWidget.swift; sourceTree = "<group>"; };
-		E74E512008C0ADDD45FD5300 /* Widget/BaroMobileWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileWidgetBundle.swift; path = Widget/BaroMobileWidgetBundle.swift; sourceTree = "<group>"; };
-		DB2D02F7A2EA093830C25EB8 /* Widget/BaroWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroWidgetProvider.swift; path = Widget/BaroWidgetProvider.swift; sourceTree = "<group>"; };
-		C144C248DB83BE7A9CC78DAD /* Widget/BaroWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroWidgetViews.swift; path = Widget/BaroWidgetViews.swift; sourceTree = "<group>"; };
-		F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RefreshBaroWidgetIntent.swift; path = Widget/RefreshBaroWidgetIntent.swift; sourceTree = "<group>"; };
-		4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileTests.swift; path = Tests/BaroMobileTests.swift; sourceTree = "<group>"; };
-		19D8AA9BE7148EFA7E3FC37C /* App/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = App/Assets.xcassets; sourceTree = "<group>"; };
-		91CD6354D0177760FB9663F9 /* App/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = App/Info.plist; sourceTree = "<group>"; };
-		021A30A2D0BF1C0A84213EBC /* Widget/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
+		F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DeviceSpecReader.swift"; path = "Shared/Collectors/DeviceSpecReader.swift"; sourceTree = "<group>"; };
+		7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileBatteryThermalCollector.swift"; path = "Shared/Collectors/MobileBatteryThermalCollector.swift"; sourceTree = "<group>"; };
+		2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileCPUCollector.swift"; path = "Shared/Collectors/MobileCPUCollector.swift"; sourceTree = "<group>"; };
+		3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMemoryCollector.swift"; path = "Shared/Collectors/MobileMemoryCollector.swift"; sourceTree = "<group>"; };
+		8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileNetworkCollector.swift"; path = "Shared/Collectors/MobileNetworkCollector.swift"; sourceTree = "<group>"; };
+		E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileStorageCollector.swift"; path = "Shared/Collectors/MobileStorageCollector.swift"; sourceTree = "<group>"; };
+		A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileHealthAnalyzer.swift"; path = "Shared/Diagnostics/MobileHealthAnalyzer.swift"; sourceTree = "<group>"; };
+		0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileSnapshotExporter.swift"; path = "Shared/Diagnostics/MobileSnapshotExporter.swift"; sourceTree = "<group>"; };
+		24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileByteFormatter.swift"; path = "Shared/Formatting/MobileByteFormatter.swift"; sourceTree = "<group>"; };
+		448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileL10n.swift"; path = "Shared/Formatting/MobileL10n.swift"; sourceTree = "<group>"; };
+		94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroLiveAttributes.swift"; path = "Shared/Models/BaroLiveAttributes.swift"; sourceTree = "<group>"; };
+		42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileSettings.swift"; path = "Shared/Models/MobileSettings.swift"; sourceTree = "<group>"; };
+		8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileSystemSnapshot.swift"; path = "Shared/Models/MobileSystemSnapshot.swift"; sourceTree = "<group>"; };
+		3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileRingBuffer.swift"; path = "Shared/Storage/MobileRingBuffer.swift"; sourceTree = "<group>"; };
+		840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileTheme.swift"; path = "Shared/UI/BaroMobileTheme.swift"; sourceTree = "<group>"; };
+		9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileVisualComponents.swift"; path = "Shared/UI/MobileVisualComponents.swift"; sourceTree = "<group>"; };
+		9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileApp.swift"; path = "App/BaroMobileApp.swift"; sourceTree = "<group>"; };
+		C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileBarometerCollector.swift"; path = "App/Collectors/MobileBarometerCollector.swift"; sourceTree = "<group>"; };
+		1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMediaDisplayCollector.swift"; path = "App/Collectors/MobileMediaDisplayCollector.swift"; sourceTree = "<group>"; };
+		95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMotionSensorCollector.swift"; path = "App/Collectors/MobileMotionSensorCollector.swift"; sourceTree = "<group>"; };
+		3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroLiveActivityManager.swift"; path = "App/Coordinator/BaroLiveActivityManager.swift"; sourceTree = "<group>"; };
+		37467EE9D81A8F492419C4C8 /* App/Coordinator/MobileSamplingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileSamplingCoordinator.swift"; path = "App/Coordinator/MobileSamplingCoordinator.swift"; sourceTree = "<group>"; };
+		92EA34FC3D9F2909873D1DB1 /* App/Views/BaroCompactVitalsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroCompactVitalsViews.swift"; path = "App/Views/BaroCompactVitalsViews.swift"; sourceTree = "<group>"; };
+		D2BD6833A1D032AEF5750E1B /* App/Views/BaroMobileRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileRootView.swift"; path = "App/Views/BaroMobileRootView.swift"; sourceTree = "<group>"; };
+		5171F95AAFD2F9D3E73E983E /* App/Views/MobileBarometerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileBarometerCardView.swift"; path = "App/Views/MobileBarometerCardView.swift"; sourceTree = "<group>"; };
+		91F45CA7F06767408923F454 /* App/Views/MobileCPUCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileCPUCardView.swift"; path = "App/Views/MobileCPUCardView.swift"; sourceTree = "<group>"; };
+		CE86F2AE9DE88280C7A7F1FD /* App/Views/MobileDeviceInfoCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileDeviceInfoCardView.swift"; path = "App/Views/MobileDeviceInfoCardView.swift"; sourceTree = "<group>"; };
+		60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMediaDisplayCardView.swift"; path = "App/Views/MobileMediaDisplayCardView.swift"; sourceTree = "<group>"; };
+		D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMemoryCardView.swift"; path = "App/Views/MobileMemoryCardView.swift"; sourceTree = "<group>"; };
+		F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMotionSensorCardView.swift"; path = "App/Views/MobileMotionSensorCardView.swift"; sourceTree = "<group>"; };
+		B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileSettingsSheetView.swift"; path = "App/Views/MobileSettingsSheetView.swift"; sourceTree = "<group>"; };
+		403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileStorageCardView.swift"; path = "App/Views/MobileStorageCardView.swift"; sourceTree = "<group>"; };
+		4E95E46408CD077E64953B2B /* Widget/BaroLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroLiveActivityWidget.swift"; path = "Widget/BaroLiveActivityWidget.swift"; sourceTree = "<group>"; };
+		E74E512008C0ADDD45FD5300 /* Widget/BaroMobileWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileWidgetBundle.swift"; path = "Widget/BaroMobileWidgetBundle.swift"; sourceTree = "<group>"; };
+		DB2D02F7A2EA093830C25EB8 /* Widget/BaroWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroWidgetProvider.swift"; path = "Widget/BaroWidgetProvider.swift"; sourceTree = "<group>"; };
+		C144C248DB83BE7A9CC78DAD /* Widget/BaroWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroWidgetViews.swift"; path = "Widget/BaroWidgetViews.swift"; sourceTree = "<group>"; };
+		F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RefreshBaroWidgetIntent.swift"; path = "Widget/RefreshBaroWidgetIntent.swift"; sourceTree = "<group>"; };
+		4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileTests.swift"; path = "Tests/BaroMobileTests.swift"; sourceTree = "<group>"; };
+		8E3B116F4D910C3DE9F4D800 /* Shared/PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "PrivacyInfo.xcprivacy"; path = "Shared/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		19D8AA9BE7148EFA7E3FC37C /* App/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "App/Assets.xcassets"; sourceTree = "<group>"; };
+		91CD6354D0177760FB9663F9 /* App/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "App/Info.plist"; sourceTree = "<group>"; };
+		021A30A2D0BF1C0A84213EBC /* Widget/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "Widget/Info.plist"; sourceTree = "<group>"; };
 		EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		3BB1FBA46C80B26DFE4190AD /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		80077CD791BAEDA5C0996FC6 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
@@ -243,6 +242,7 @@
 				3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */,
 				840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */,
 				9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */,
+				8E3B116F4D910C3DE9F4D800 /* Shared/PrivacyInfo.xcprivacy */,
 			);
 			name = Shared;
 			sourceTree = "<group>";
@@ -264,10 +264,8 @@
 				60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */,
 				D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */,
 				F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */,
-				37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */,
 				B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */,
 				403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */,
-				26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */,
 				19D8AA9BE7148EFA7E3FC37C /* App/Assets.xcassets */,
 				91CD6354D0177760FB9663F9 /* App/Info.plist */,
 			);
@@ -349,6 +347,7 @@
 			buildPhases = (
 				3729D0A07788F0C2AE61E382 /* Sources */,
 				6531F2205503E1BA3AF82DD4 /* Frameworks */,
+				5A70B436A5968808F6405ADE /* Resources */,
 			);
 			buildRules = ();
 			dependencies = ();
@@ -411,6 +410,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				744A9C8B4A9AA8D91B279076 /* Assets.xcassets in Resources */,
+				03626045C011AE46A697DDD7 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A70B436A5968808F6405ADE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05E2502F3EFBE68203A4E3DB /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -451,10 +459,8 @@
 				D9C96B3BB2002D9F2590DBAF /* MobileMediaDisplayCardView.swift in Sources */,
 				61A64D943257C84B5D3F149A /* MobileMemoryCardView.swift in Sources */,
 				CEED9B3C7E32A6EF85A94495 /* MobileMotionSensorCardView.swift in Sources */,
-				7EF5CD37DECF87228E0C9665 /* MobileNetworkCardView.swift in Sources */,
 				101F74E585F2600C1AE3F559 /* MobileSettingsSheetView.swift in Sources */,
 				460EA1607C1C4BEB02255E26 /* MobileStorageCardView.swift in Sources */,
-				86B0763D8F96455327D2CC8F /* MobileThermalBatteryCardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -615,7 +621,9 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -628,7 +636,9 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

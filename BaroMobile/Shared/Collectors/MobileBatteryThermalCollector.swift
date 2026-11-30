@@ -13,6 +13,14 @@ public final class MobileBatteryThermalCollector: Sendable {
         let isLowPower = processInfo.isLowPowerModeEnabled
 
         #if canImport(UIKit)
+        #if targetEnvironment(simulator)
+        return MobileBatteryThermalSnapshot(
+            batteryPercent: 100.0,
+            batteryState: .simulator,
+            isLowPowerMode: isLowPower,
+            thermalLevel: thermal
+        )
+        #else
         let device = UIDevice.current
         if !device.isBatteryMonitoringEnabled {
             device.isBatteryMonitoringEnabled = true
@@ -22,8 +30,9 @@ public final class MobileBatteryThermalCollector: Sendable {
         let percent: Double
 
         if rawLevel < 0 {
-            mappedState = .simulator
-            percent = 100.0
+            // 真机首次启用监控瞬间或状态未就绪时回落为 unknown，避免误报 SIM 100%
+            mappedState = .unknown
+            percent = 0.0
         } else {
             percent = min(100.0, max(0.0, Double(rawLevel) * 100.0))
             switch device.batteryState {
@@ -41,6 +50,7 @@ public final class MobileBatteryThermalCollector: Sendable {
             isLowPowerMode: isLowPower,
             thermalLevel: thermal
         )
+        #endif
         #else
         return MobileBatteryThermalSnapshot(
             batteryPercent: 100.0,

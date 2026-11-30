@@ -5,7 +5,24 @@ public struct MobileMemoryCardView: View {
     public let history: [Double]
     public let lang: MobileResolvedLanguage
     public let isExpanded: Bool
+    public let showsExpandToggle: Bool
     public let onToggleExpand: () -> Void
+
+    public init(
+        memory: MobileMemorySnapshot,
+        history: [Double],
+        lang: MobileResolvedLanguage,
+        isExpanded: Bool,
+        showsExpandToggle: Bool = true,
+        onToggleExpand: @escaping () -> Void
+    ) {
+        self.memory = memory
+        self.history = history
+        self.lang = lang
+        self.isExpanded = isExpanded
+        self.showsExpandToggle = showsExpandToggle
+        self.onToggleExpand = onToggleExpand
+    }
 
     public var body: some View {
         let total = max(1.0, Double(memory.totalBytes))
@@ -56,9 +73,11 @@ public struct MobileMemoryCardView: View {
                 Text(MobileL10n.t("共 ", "of ", lang: lang) + MobileByteFormatter.memorySize(memory.totalBytes))
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                if showsExpandToggle {
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
 
             if isExpanded {
@@ -69,7 +88,11 @@ public struct MobileMemoryCardView: View {
         }
         .mobileBentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onToggleExpand)
+        .onTapGesture {
+            if showsExpandToggle {
+                onToggleExpand()
+            }
+        }
     }
 
     private var pressureColor: Color {

@@ -3,6 +3,7 @@ import Foundation
 public enum MobileByteFormatter {
     /// 紧凑速率格式（如 `0B`, `128K`, `4.2M`, `1.2G`）
     public static func compactRate(_ bytesPerSec: Double) -> String {
+        guard bytesPerSec.isFinite else { return "--" }
         let value = max(0, bytesPerSec)
         if value < 999.5 {
             return "\(Int(value.rounded()))B"
@@ -18,12 +19,13 @@ public enum MobileByteFormatter {
         if mb < 999.5 {
             return "\(Int(mb.rounded()))M"
         }
-        let gb = mb / 1_024
+        let gb = min(999_999.0, mb / 1_024)
         return gb >= 99.95 ? "\(Int(gb.rounded()))G" : String(format: "%.1fG", gb)
     }
 
     /// 详细网速格式（如 `4.28 MB/s`）
     public static func detailedRate(_ bytesPerSec: Double) -> String {
+        guard bytesPerSec.isFinite else { return "--" }
         let value = max(0, bytesPerSec)
         if value < 999.5 {
             return "\(Int(value.rounded())) B/s"
@@ -42,7 +44,7 @@ public enum MobileByteFormatter {
         if mb < 999.5 {
             return String(format: "%.1f MB/s", mb)
         }
-        let gb = mb / 1_024
+        let gb = min(999_999.0, mb / 1_024)
         return String(format: "%.2f GB/s", gb)
     }
 
@@ -88,7 +90,9 @@ public enum MobileByteFormatter {
 
     /// 开机时长格式（如 `3d 5h` / `4h 12m` / `18m`）
     public static func uptime(_ seconds: TimeInterval) -> String {
-        let totalMinutes = max(0, Int(seconds) / 60)
+        guard seconds.isFinite, seconds >= 0 else { return "0m" }
+        let clamped = min(seconds, Double(Int.max / 2))
+        let totalMinutes = max(0, Int(clamped) / 60)
         let days = totalMinutes / (24 * 60)
         let hours = (totalMinutes % (24 * 60)) / 60
         let minutes = totalMinutes % 60

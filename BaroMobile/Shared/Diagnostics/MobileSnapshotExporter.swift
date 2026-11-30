@@ -7,8 +7,7 @@ public enum MobileSnapshotExporter {
         health: MobileHealthSummary,
         lang: MobileResolvedLanguage
     ) -> String {
-        let formatter = ISO8601DateFormatter()
-        let timeStr = formatter.string(from: snapshot.timestamp)
+        let timeStr = snapshot.timestamp.formatted(.iso8601)
         let maskedIP = sanitizeIP(snapshot.network.localIPAddress)
 
         var lines: [String] = []
@@ -60,9 +59,15 @@ public enum MobileSnapshotExporter {
                 + MobileByteFormatter.storageSize(snapshot.storage.totalBytes)
                 + " (\(Int(snapshot.storage.usedPercent.rounded()))%)"
         )
-        let batText = snapshot.batteryThermal.batteryState == .simulator
-            ? MobileL10n.t("模拟供电", "Simulator", lang: lang)
-            : "\(Int(snapshot.batteryThermal.batteryPercent.rounded()))% (\(MobileL10n.batteryStateTitle(snapshot.batteryThermal.batteryState, lang: lang)))"
+        let batText: String
+        switch snapshot.batteryThermal.batteryState {
+        case .simulator:
+            batText = MobileL10n.t("模拟供电", "Simulator", lang: lang)
+        case .unknown:
+            batText = "-- (\(MobileL10n.batteryStateTitle(.unknown, lang: lang)))"
+        default:
+            batText = "\(Int(snapshot.batteryThermal.batteryPercent.rounded()))% (\(MobileL10n.batteryStateTitle(snapshot.batteryThermal.batteryState, lang: lang)))"
+        }
         lines.append(
             MobileL10n.t("电池与热态: ", "Battery & Thermal: ", lang: lang)
                 + "\(batText) · \(MobileL10n.thermalDisplayName(snapshot.batteryThermal.thermalLevel, lang: lang))"
@@ -88,22 +93,43 @@ public enum MobileSnapshotExporter {
             )
         }
         if snapshot.mediaDisplay.brightnessPercent >= 0 {
+            let safeAudio = sanitizeAudioRoute(portType: snapshot.mediaDisplay.audioOutputPortType, lang: lang)
             lines.append(
                 MobileL10n.t("显示与音频: ", "Display & Audio: ", lang: lang)
-                    + String(format: "%.0f%% · %dHz · %@ (%.0f%%)", snapshot.mediaDisplay.brightnessPercent, snapshot.mediaDisplay.maxRefreshRateHz, snapshot.mediaDisplay.audioOutputName, snapshot.mediaDisplay.outputVolumePercent)
+                    + String(format: "%.0f%% · %dHz · %@ (%.0f%%)", snapshot.mediaDisplay.brightnessPercent, snapshot.mediaDisplay.maxRefreshRateHz, safeAudio, snapshot.mediaDisplay.outputVolumePercent)
             )
         }
         lines.append("Uptime: \(MobileByteFormatter.uptime(snapshot.uptimeSeconds))")
         return lines.joined(separator: "\n")
     }
 
-    /// 脱敏处理 IPv4 末段与 IPv6 后半段，避免直接泄露局域网主机标识
+    /// 将音频外设路由脱敏为通用连接类别，避免暴露用户姓名或个人蓝牙设备名称
+    public static func sanitizeAudioRoute(portType: String, lang: MobileResolvedLanguage) -> String {
+        let normalized = portType.lowercased()
+        if normalized.contains("bluetooth") { return MobileL10n.t("蓝牙音频", "Bluetooth Audio", lang: lang) }
+        if normalized.contains("airplay") { return "AirPlay" }
+        if normalized.contains("car") { return "CarPlay" }
+        if normalized.contains("headphone") || normalized.contains("headset") { return MobileL10n.t("有线耳机", "Headphones", lang: lang) }
+        if normalized.contains("speaker") || normalized.contains("receiver") { return MobileL10n.t("内置扬声器", "Built-in Speaker", lang: lang) }
+        if normalized.contains("usb") || normalized.contains("hdmi") { return MobileL10n.t("外接音频", "External Audio", lang: lang) }
+        return MobileL10n.t("音频输出", "Audio Output", lang: lang)
+    }
+
+    /// 脱敏处理 IPv4：私网保留大类、公网彻底隐藏前缀，避免暴露运营商 /24 网段与设备主机标识
     public static func sanitizeIP(_ ip: String) -> String {
         guard ip != "--", !ip.isEmpty else { return "--" }
-        let parts = ip.split(separator: ".")
-        if parts.count == 4 {
-            return "\(parts[0]).\(parts[1]).\(parts[2]).*"
+        let parts = ip.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4,
+              let o0 = UInt8(parts[0]),
+              let o1 = UInt8(parts[1]),
+              UInt8(parts[2]) != nil,
+              UInt8(parts[3]) != nil else {
+            return "--"
         }
-        return "--"
+        if o0 == 10 { return "10.*.*.*" }
+        if o0 == 172 && (16...31).contains(o1) { return "172.\(o1).*.*" }
+        if o0 == 192 && o1 == 168 { return "192.168.*.*" }
+        if o0 == 100 && (64...127).contains(o1) { return "CGNAT (masked)" }
+        return "Public IPv4 (masked)"
     }
 }

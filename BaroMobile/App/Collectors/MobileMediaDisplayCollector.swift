@@ -11,9 +11,10 @@ public final class MobileMediaDisplayCollector {
     public init() {}
 
     public func sample() -> MobileMediaDisplaySnapshot {
-        let activeScene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first
+        let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = windowScenes.first(where: { $0.activationState == .foregroundActive })
+            ?? windowScenes.first(where: { $0.activationState == .foregroundInactive })
+            ?? windowScenes.first
         let screen = activeScene?.screen
 
         let brightnessPct = screen.map { min(100.0, max(0.0, Double($0.brightness) * 100.0)) } ?? -1

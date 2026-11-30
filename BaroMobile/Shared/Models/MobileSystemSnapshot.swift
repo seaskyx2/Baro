@@ -379,6 +379,7 @@ public struct MobileBatteryThermalSnapshot: Sendable, Equatable {
 
 public struct MobileMotionSensorSnapshot: Sendable, Equatable {
     public var isAvailable: Bool
+    public var isHardwareAvailable: Bool
     public var magneticFieldMicroTesla: Double
     public var pitchDegrees: Double
     public var rollDegrees: Double
@@ -386,6 +387,7 @@ public struct MobileMotionSensorSnapshot: Sendable, Equatable {
 
     public static let empty = MobileMotionSensorSnapshot(
         isAvailable: false,
+        isHardwareAvailable: false,
         magneticFieldMicroTesla: 0,
         pitchDegrees: 0,
         rollDegrees: 0,
@@ -394,12 +396,14 @@ public struct MobileMotionSensorSnapshot: Sendable, Equatable {
 
     public init(
         isAvailable: Bool,
+        isHardwareAvailable: Bool? = nil,
         magneticFieldMicroTesla: Double,
         pitchDegrees: Double,
         rollDegrees: Double,
         vibrationG: Double
     ) {
         self.isAvailable = isAvailable
+        self.isHardwareAvailable = isHardwareAvailable ?? isAvailable
         self.magneticFieldMicroTesla = magneticFieldMicroTesla
         self.pitchDegrees = pitchDegrees
         self.rollDegrees = rollDegrees

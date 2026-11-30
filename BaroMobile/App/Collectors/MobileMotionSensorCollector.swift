@@ -23,6 +23,39 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
 
     public init() {}
 
+    deinit {
+        stop()
+    }
+
+    public var isHardwareAvailable: Bool {
+        motionManager.isDeviceMotionAvailable || motionManager.isMagnetometerAvailable
+    }
+
+    public var isCurrentlyRunning: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isRunning
+    }
+
+    /// 周期角度（[-180, 180]）最短角差 EMA 平滑，防止跨 ±180° 时反向甩尾经过 0°
+    public static func smoothAngleDegrees(previous: Double?, raw: Double, alpha: Double) -> Double {
+        let normalizedRaw = normalizeSignedDegrees(raw)
+        guard let previous else { return normalizedRaw }
+        let normalizedPrev = normalizeSignedDegrees(previous)
+        let diff = normalizeSignedDegrees(normalizedRaw - normalizedPrev)
+        return normalizeSignedDegrees(normalizedPrev + alpha * diff)
+    }
+
+    private static func normalizeSignedDegrees(_ angle: Double) -> Double {
+        var value = angle.truncatingRemainder(dividingBy: 360.0)
+        if value > 180.0 {
+            value -= 360.0
+        } else if value < -180.0 {
+            value += 360.0
+        }
+        return value
+    }
+
     public func setLiveUpdateHandler(_ handler: (@Sendable (MobileMotionSensorSnapshot) -> Void)?) {
         lock.lock()
         liveUpdateHandler = handler
@@ -84,15 +117,20 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                 let rawRoll = motion.attitude.roll * 180.0 / .pi
 
                 self.lock.lock()
+                guard self.isRunning else {
+                    self.lock.unlock()
+                    return
+                }
                 let alpha = 0.35
                 let pitchDeg = self.smoothedPitch.map { $0 + alpha * (rawPitch - $0) } ?? rawPitch
-                let rollDeg = self.smoothedRoll.map { $0 + alpha * (rawRoll - $0) } ?? rawRoll
+                let rollDeg = Self.smoothAngleDegrees(previous: self.smoothedRoll, raw: rawRoll, alpha: alpha)
                 self.smoothedPitch = pitchDeg
                 self.smoothedRoll = rollDeg
 
                 let effectiveMag = calibratedMag > 0.1 ? calibratedMag : self.rawMagneticMicroTesla
                 let snap = MobileMotionSensorSnapshot(
                     isAvailable: true,
+                    isHardwareAvailable: true,
                     magneticFieldMicroTesla: effectiveMag,
                     pitchDegrees: pitchDeg,
                     rollDegrees: rollDeg,
@@ -115,6 +153,10 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                     let field = data.magneticField
                     let uT = hypot(hypot(field.x, field.y), field.z)
                     self.lock.lock()
+                    guard self.isRunning else {
+                        self.lock.unlock()
+                        return
+                    }
                     self.rawMagneticMicroTesla = uT
                     self.lock.unlock()
                 }
@@ -126,8 +168,13 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                 let field = data.magneticField
                 let uT = hypot(hypot(field.x, field.y), field.z)
                 self.lock.lock()
+                guard self.isRunning else {
+                    self.lock.unlock()
+                    return
+                }
                 let snap = MobileMotionSensorSnapshot(
                     isAvailable: true,
+                    isHardwareAvailable: true,
                     magneticFieldMicroTesla: uT,
                     pitchDegrees: 0,
                     rollDegrees: 0,
@@ -140,11 +187,21 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
     }
 
     public func stop() {
+        let hasHardware = isHardwareAvailable
         lock.lock()
         let wasRunning = isRunning
         isRunning = false
         smoothedPitch = nil
         smoothedRoll = nil
+        rawMagneticMicroTesla = 0
+        latestSnapshot = MobileMotionSensorSnapshot(
+            isAvailable: false,
+            isHardwareAvailable: hasHardware,
+            magneticFieldMicroTesla: 0,
+            pitchDegrees: 0,
+            rollDegrees: 0,
+            vibrationG: 0
+        )
         lock.unlock()
         guard wasRunning else { return }
         if motionManager.isDeviceMotionActive {
@@ -153,11 +210,25 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
         if motionManager.isMagnetometerActive {
             motionManager.stopMagnetometerUpdates()
         }
+        queue.cancelAllOperations()
     }
 
     public func sample() -> MobileMotionSensorSnapshot {
+        let hasHardware = isHardwareAvailable
         lock.lock()
         defer { lock.unlock() }
-        return latestSnapshot
+        if isRunning {
+            var current = latestSnapshot
+            current.isHardwareAvailable = hasHardware
+            return current
+        }
+        return MobileMotionSensorSnapshot(
+            isAvailable: false,
+            isHardwareAvailable: hasHardware,
+            magneticFieldMicroTesla: 0,
+            pitchDegrees: 0,
+            rollDegrees: 0,
+            vibrationG: 0
+        )
     }
 }
