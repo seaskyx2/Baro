@@ -1,9 +1,14 @@
 # Baro
 
+[![CI](https://github.com/seaskyx2/Baro/actions/workflows/ci.yml/badge.svg)](https://github.com/seaskyx2/Baro/actions/workflows/ci.yml)
+[![Release](https://github.com/seaskyx2/Baro/actions/workflows/release.yml/badge.svg)](https://github.com/seaskyx2/Baro/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 [English](README.en.md) | [简体中文](README.md)
 
-> **Read-only vitals for macOS. Zero intrusion.**
-> A lightweight, pure read-only native macOS menu bar system monitor built for Apple Silicon & macOS Liquid Glass.
+> **Read-only vitals for macOS, iOS & iPadOS. Zero intrusion.**
+> A lightweight, pure read-only native system status monitor built for Apple Silicon macOS (Liquid Glass menu bar) and iOS / iPadOS.
+> Repository: https://github.com/seaskyx2/Baro
 
 ## Core Philosophy
 
@@ -52,12 +57,23 @@ xattr -cr /Applications/Baro.app
 open /Applications/Baro.app
 ```
 
+## Baro for iOS / iPadOS (BaroMobile)
+
+A native universal iPhone & iPad companion app is available under [`BaroMobile/`](BaroMobile/README.en.md) with zero third-party dependencies and free Apple ID sideloading support:
+
+- **3-Tab Bento Cockpit**: Floating Liquid Glass dock organizing **Vitals / Sensors / Device** (plus an **Overview** cockpit on iPad wide layouts) without long scrolling.
+- **Dynamic Island & Lock Screen Live Activities (`ActivityKit`)**: 1-tap toggle for live network throughput (`↓ / ↑`) or `CPU / RAM`, with `context.isStale` background-pause awareness.
+- **Interactive Home & Lock Screen Widgets (`WidgetKit`)**: Small / Medium / Large widgets with on-widget refresh intent, system-aligned memory pressure evaluation, and `.privacySensitive()` lock-screen masking.
+- **30Hz Precision Bubble Level & Optional Barometer**: Zero unsolicited prompts on launch; 30Hz level & magnetometer run permission-free, while the hardware barometer requests Motion access only when manually enabled.
+- **Privacy Manifest & Sanitized Snapshot Export**: Includes `PrivacyInfo.xcprivacy`; snapshot export masks public IPs and Bluetooth accessory names, with 5-minute clipboard expiration.
+
+👉 Full feature list and 3-step install guide: [BaroMobile Documentation](BaroMobile/README.en.md)
+
 ## Documentation
 
-- [User Guide (English)](docs/USER_GUIDE.en.md) | [使用指南（简体中文）](docs/USER_GUIDE.md)
-- [Product Requirements (PRD)](docs/PRD.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [UI / UX Design](docs/DESIGN.md)
+- **User Guide**: [English](docs/USER_GUIDE.en.md) | [简体中文](docs/USER_GUIDE.md)
+- **Mobile Edition**: [Baro for iOS / iPadOS (English)](BaroMobile/README.en.md) | [简体中文](BaroMobile/README.md)
+- **Governance & Specs**: [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [UI / UX Design](docs/DESIGN.md)
 
 ## Build from Source
 

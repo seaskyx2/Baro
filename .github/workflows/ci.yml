@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-test-and-audit:
+    name: macOS Test & Read-Only Audit
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Toolchain info
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Run macOS unit tests
+        run: swift test
+
+      - name: Static read-only audit (macOS)
+        run: |
+          if grep -rnE "kill\(|kSMCWriteKey|removeItem|unlink\(|AuthorizationExecuteWithPrivileges|powermetrics" Sources/; then
+            echo "Intrusive API detected in Sources/!" >&2
+            exit 1
+          fi
+          echo "macOS static read-only audit passed."
+
+  mobile-build-and-audit:
+    name: BaroMobile Build, Tests & Privacy Gate
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Lint plist and Privacy Manifest
+        run: |
+          plutil -lint \
+            BaroMobile/App/Info.plist \
+            BaroMobile/Widget/Info.plist \
+            BaroMobile/Shared/PrivacyInfo.xcprivacy
+
+      - name: Run BaroMobile host logic unit tests
+        run: |
+          swiftc -swift-version 6 \
+            BaroMobile/Shared/Models/*.swift \
+            BaroMobile/Shared/Storage/*.swift \
+            BaroMobile/Shared/Formatting/*.swift \
+            BaroMobile/Shared/Collectors/*.swift \
+            BaroMobile/Shared/Diagnostics/*.swift \
+            BaroMobile/Tests/run_host_tests.swift \
+            -o /tmp/baro_host_tests
+          /tmp/baro_host_tests
+
+      - name: Build BaroMobile (App + Widget + Tests) for iOS Simulator
+        run: |
+          xcodebuild \
+            -project BaroMobile/BaroMobile.xcodeproj \
+            -scheme BaroMobile \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build-for-testing
+
+      - name: Static read-only & privacy leak gate (BaroMobile)
+        run: |
+          if grep -rnE "DEVELOPMENT_TEAM|/Users/" BaroMobile/BaroMobile.xcodeproj/project.pbxproj; then
+            echo "Personal team ID or local path leaked in project.pbxproj!" >&2
+            exit 1
+          fi
+          if grep -rnE "URLSession|WKWebView|identifierForVendor|CNCopyCurrentNetworkInfo|NEHotspotNetwork|kill\(|removeItem|unlink\(" BaroMobile/Shared/ BaroMobile/App/ BaroMobile/Widget/; then
+            echo "Disallowed networking, tracking, or destructive API detected in BaroMobile!" >&2
+            exit 1
+          fi
+          echo "BaroMobile static read-only & privacy gate passed."

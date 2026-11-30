@@ -1,7 +1,7 @@
 import Foundation
 
 public enum BaroBuildInfo {
-    public static let fallbackVersion = "1.4.2"
+    public static let fallbackVersion = "1.5.0"
 
     public static var currentVersion: String {
         if let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,

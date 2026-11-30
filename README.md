@@ -1,9 +1,13 @@
 # Baro（晴雨表）
 
+[![CI](https://github.com/seaskyx2/Baro/actions/workflows/ci.yml/badge.svg)](https://github.com/seaskyx2/Baro/actions/workflows/ci.yml)
+[![Release](https://github.com/seaskyx2/Baro/actions/workflows/release.yml/badge.svg)](https://github.com/seaskyx2/Baro/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 [简体中文](README.md) | [English](README.en.md)
 
-> **Read-only vitals for macOS. Zero intrusion.**
-> 一眼读懂 Mac 晴雨，纯只读、零入侵的 macOS 原生系统状态监控工具。
+> **Read-only vitals for macOS, iOS & iPadOS. Zero intrusion.**
+> 一眼读懂苹果设备晴雨，纯只读、零入侵的 Apple Silicon macOS 菜单栏与 iOS / iPadOS 原生系统状态监控工具。
 > Repository: https://github.com/seaskyx2/Baro
 
 ## 核心理念
@@ -67,8 +71,20 @@ swift run Baro --probe
 open dist/Baro.app
 ```
 
+## 移动端版本：Baro for iOS / iPadOS（BaroMobile）
+
+现已在 [`BaroMobile/`](BaroMobile/README.md) 提供独立原生 iPhone / iPad 伴侣应用（兼容免费 Apple ID 签名侧载，零第三方依赖）：
+
+- **三舱一屏 Bento 仪表盘**：底部悬浮 Liquid Glass 导航划分 **核心 / 传感 / 设备**（iPad 宽屏额外提供 **总览**），一屏尽览 CPU 分核、统一内存、实时网速、存储与电池热态。
+- **灵动岛 & 锁屏实时活动（`ActivityKit`）**：顶栏一键切换实时网速（`↓ / ↑`）或核心晴雨（`CPU / RAM`），支持 `context.isStale` 后台暂停识别。
+- **交互式桌面 & 锁屏小组件（WidgetKit）**：小 / 中 / 大桌面组件（带原地刷新按钮）及锁屏组件，基于系统级内存占比准确评估压力并内置 `.privacySensitive()` 锁屏脱敏。
+- **30Hz 精密水平仪与可选物理气压计**：默认零权限启动，30Hz 高频气泡水平仪与磁场监测零弹窗运行；物理气压计按需手动授权。
+- **隐私合规与脱敏导出**：内置 `PrivacyInfo.xcprivacy` 隐私清单，复制/分享快照自动遮蔽公网 IP 与蓝牙外设名且剪贴板 5 分钟过期。
+
+👉 详细特性与 3 步安装指南见：[BaroMobile 移动端文档](BaroMobile/README.md)
+
 ## 文档与使用说明
 
 - **用户指南**：[简体中文使用指南](docs/USER_GUIDE.md) | [English User Guide](docs/USER_GUIDE.en.md)
-- **工程设计**：[产品需求文档（PRD）](docs/PRD.md) · [系统架构说明](docs/ARCHITECTURE.md) · [UI / UX 设计规范](docs/DESIGN.md)
-- **移动端版本**：[Baro for iOS / iPadOS（BaroMobile）](BaroMobile/README.md)
+- **移动端版本**：[Baro for iOS / iPadOS（简体中文）](BaroMobile/README.md) | [English](BaroMobile/README.en.md)
+- **工程与安全**：[安全策略（SECURITY.md）](SECURITY.md) · [更新日志（CHANGELOG.md）](CHANGELOG.md) · [PRD](docs/PRD.md) · [架构说明](docs/ARCHITECTURE.md) · [UI 设计](docs/DESIGN.md)
