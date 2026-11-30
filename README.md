@@ -71,3 +71,4 @@ open dist/Baro.app
 
 - **用户指南**：[简体中文使用指南](docs/USER_GUIDE.md) | [English User Guide](docs/USER_GUIDE.en.md)
 - **工程设计**：[产品需求文档（PRD）](docs/PRD.md) · [系统架构说明](docs/ARCHITECTURE.md) · [UI / UX 设计规范](docs/DESIGN.md)
+- **移动端版本**：[Baro for iOS / iPadOS（BaroMobile）](BaroMobile/README.md)

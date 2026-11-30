@@ -1,0 +1,681 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		DA6EF7EEF6A96C15DBA11D5A /* DeviceSpecReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */; };
+		9C2BFFD081AC60C3116CB048 /* MobileBatteryThermalCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */; };
+		40BC4610B481EEFFC3C39089 /* MobileCPUCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */; };
+		33D6960F02D1082681DBB8AA /* MobileMemoryCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */; };
+		156B7AC1CB2F97049E63C2A0 /* MobileNetworkCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */; };
+		5D071B5DEA3D8BCBB7B08B11 /* MobileStorageCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */; };
+		FB31C92A87C57BDB51466941 /* MobileHealthAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */; };
+		4062BB49370DED0548DFD385 /* MobileSnapshotExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */; };
+		5F84821F56E8DF823AB559DA /* MobileByteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */; };
+		174CD51E42567DC887EEAA7F /* MobileL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */; };
+		585E2816C0DDE59839521DA5 /* BaroLiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */; };
+		ED226F43C484898EBBFA1B76 /* MobileSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */; };
+		DBFB62A1E963B3A12F0F997B /* MobileSystemSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */; };
+		C41A886A7EA3D897BDBD49F9 /* MobileRingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */; };
+		2960FBDBD73A32D7D297FE95 /* BaroMobileTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */; };
+		3B684F9AAF3450E1E6F371DA /* MobileVisualComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */; };
+		72B6D4054785536A122046F7 /* BaroMobileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */; };
+		6EF534EF552AB65F8130C1BC /* MobileBarometerCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */; };
+		D37B11154AD547EEED15DB56 /* MobileMediaDisplayCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */; };
+		9DA3DFA03D18EDAD297D754C /* MobileMotionSensorCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */; };
+		E9EC8ACA456E12FE88E4E5F2 /* BaroLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */; };
+		66DBB7D3CF82B9369E7725EF /* MobileSamplingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37467EE9D81A8F492419C4C8 /* App/Coordinator/MobileSamplingCoordinator.swift */; };
+		A2A0DF3920374C19ACB11A51 /* BaroCompactVitalsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92EA34FC3D9F2909873D1DB1 /* App/Views/BaroCompactVitalsViews.swift */; };
+		130ED5D320C4AB01E79B1772 /* BaroMobileRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BD6833A1D032AEF5750E1B /* App/Views/BaroMobileRootView.swift */; };
+		EB8FFB97C7D92FEDE4AF6B19 /* MobileBarometerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5171F95AAFD2F9D3E73E983E /* App/Views/MobileBarometerCardView.swift */; };
+		2AE7839C09BC61445B8E5832 /* MobileCPUCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F45CA7F06767408923F454 /* App/Views/MobileCPUCardView.swift */; };
+		F6B4DC38F5EC4E10794E1188 /* MobileDeviceInfoCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE86F2AE9DE88280C7A7F1FD /* App/Views/MobileDeviceInfoCardView.swift */; };
+		D9C96B3BB2002D9F2590DBAF /* MobileMediaDisplayCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */; };
+		61A64D943257C84B5D3F149A /* MobileMemoryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */; };
+		CEED9B3C7E32A6EF85A94495 /* MobileMotionSensorCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */; };
+		7EF5CD37DECF87228E0C9665 /* MobileNetworkCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */; };
+		101F74E585F2600C1AE3F559 /* MobileSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */; };
+		460EA1607C1C4BEB02255E26 /* MobileStorageCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */; };
+		86B0763D8F96455327D2CC8F /* MobileThermalBatteryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */; };
+		5ED45917664644AA6DCE08D6 /* DeviceSpecReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */; };
+		F9EF69FF49C6FE5755A521B3 /* MobileBatteryThermalCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */; };
+		91F62B40A5BF23B2EA6B0FB8 /* MobileCPUCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */; };
+		CB7789D4EA56C938FD0D0EC0 /* MobileMemoryCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */; };
+		E0C321B4BBDC85899ED17732 /* MobileNetworkCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */; };
+		6A20BFAF0D9C25FF5CC700A7 /* MobileStorageCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */; };
+		168204C7FF108EBED3CC3826 /* MobileHealthAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */; };
+		B5E59659C6F5614CEC6F1D28 /* MobileSnapshotExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */; };
+		F563BA826E3EEADBF1AB5797 /* MobileByteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */; };
+		1A18D4E2F3D53FE4A07BEF1D /* MobileL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */; };
+		5EF6A9091DB043CC90E39F91 /* BaroLiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */; };
+		0FF55DA53C51E7C59F8F5CAC /* MobileSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */; };
+		FE3ECDA56501885C5A324D9E /* MobileSystemSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */; };
+		82E7255B8EA390B020844A05 /* MobileRingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */; };
+		96F27E84C359A70B715F3DCA /* BaroMobileTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */; };
+		AE8BD632163762DFEDC429E1 /* MobileVisualComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */; };
+		194080DD8696AA4E8EA129F1 /* BaroLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E95E46408CD077E64953B2B /* Widget/BaroLiveActivityWidget.swift */; };
+		29A57E8873372A40C9C5E762 /* BaroMobileWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E74E512008C0ADDD45FD5300 /* Widget/BaroMobileWidgetBundle.swift */; };
+		B6BD694F738FB7EEC50F80E7 /* BaroWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2D02F7A2EA093830C25EB8 /* Widget/BaroWidgetProvider.swift */; };
+		97CD19CAE8097B64640F4962 /* BaroWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C144C248DB83BE7A9CC78DAD /* Widget/BaroWidgetViews.swift */; };
+		D6B3E97DEE4BEB0E42E09E44 /* RefreshBaroWidgetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */; };
+		AB3770E6DBA37A7CDD4A86FE /* BaroMobileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */; };
+		744A9C8B4A9AA8D91B279076 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 19D8AA9BE7148EFA7E3FC37C /* Assets.xcassets */; };
+		5EF557CCD80863AA1DE92A95 /* BaroMobileWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0172B0E611C5F0907A9432E7 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */; };
+		CBA285A6D2FA28D18536EADD /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3BB1FBA46C80B26DFE4190AD /* UIKit.framework */; };
+		BBCD0ADBCF4BA48A108BC675 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 80077CD791BAEDA5C0996FC6 /* Metal.framework */; };
+		AC78372B1DEF4EA1FD66E3A7 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F103AC1A9115199EBA709569 /* Network.framework */; };
+		D4848A9B40C27B8D1114A0A0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A108B925B07EBB106C64BF5F /* WidgetKit.framework */; };
+		2F7368FF1AA3C39B93E1BDAF /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F3A8234644CE55542881B8A /* CoreMotion.framework */; };
+		B631C96A0EA065E52EF7CAE6 /* CoreTelephony.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8C15599070ED077C947613F5 /* CoreTelephony.framework */; };
+		2F29F89E3387519C36EDF0CB /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */; };
+		A6921C7BA7AEF922FEB76E53 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 627C2465CB248F60AB4080A6 /* ActivityKit.framework */; };
+		0F77ACE55A4003A5CFAA05F1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A108B925B07EBB106C64BF5F /* WidgetKit.framework */; };
+		7EE3AF23E469574EE60AA832 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */; };
+		7718BB21DB46569242EA6630 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 80077CD791BAEDA5C0996FC6 /* Metal.framework */; };
+		921B2D26E0FF8DF2B36DE341 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F103AC1A9115199EBA709569 /* Network.framework */; };
+		767DA06E44B0499C160FBB35 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 627C2465CB248F60AB4080A6 /* ActivityKit.framework */; };
+		E0EFE5ACA99D757B1F89FF4A /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 70A87B7839DCE84F216936F6 /* AppIntents.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		281DBFCBDE8DC00DE603114C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F3A70A9F3446747AA073F0B2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 58536583ECDF2172DD266AA1;
+			remoteInfo = BaroMobileWidget;
+		};
+		51CF54FF65426FB5E7DCD1B9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F3A70A9F3446747AA073F0B2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 143E170BC486AA58904BE6A4;
+			remoteInfo = BaroMobile;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		57A082725893C2DE0CAD2D08 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5EF557CCD80863AA1DE92A95 /* BaroMobileWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		77E866530611323F2B1E9BEB /* BaroMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BaroMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BaroMobileWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F3B4F207E6337F664D6D3CB5 /* BaroMobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BaroMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceSpecReader.swift; path = Shared/Collectors/DeviceSpecReader.swift; sourceTree = "<group>"; };
+		7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBatteryThermalCollector.swift; path = Shared/Collectors/MobileBatteryThermalCollector.swift; sourceTree = "<group>"; };
+		2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileCPUCollector.swift; path = Shared/Collectors/MobileCPUCollector.swift; sourceTree = "<group>"; };
+		3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMemoryCollector.swift; path = Shared/Collectors/MobileMemoryCollector.swift; sourceTree = "<group>"; };
+		8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileNetworkCollector.swift; path = Shared/Collectors/MobileNetworkCollector.swift; sourceTree = "<group>"; };
+		E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileStorageCollector.swift; path = Shared/Collectors/MobileStorageCollector.swift; sourceTree = "<group>"; };
+		A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileHealthAnalyzer.swift; path = Shared/Diagnostics/MobileHealthAnalyzer.swift; sourceTree = "<group>"; };
+		0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSnapshotExporter.swift; path = Shared/Diagnostics/MobileSnapshotExporter.swift; sourceTree = "<group>"; };
+		24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileByteFormatter.swift; path = Shared/Formatting/MobileByteFormatter.swift; sourceTree = "<group>"; };
+		448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileL10n.swift; path = Shared/Formatting/MobileL10n.swift; sourceTree = "<group>"; };
+		94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveAttributes.swift; path = Shared/Models/BaroLiveAttributes.swift; sourceTree = "<group>"; };
+		42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSettings.swift; path = Shared/Models/MobileSettings.swift; sourceTree = "<group>"; };
+		8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSystemSnapshot.swift; path = Shared/Models/MobileSystemSnapshot.swift; sourceTree = "<group>"; };
+		3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileRingBuffer.swift; path = Shared/Storage/MobileRingBuffer.swift; sourceTree = "<group>"; };
+		840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileTheme.swift; path = Shared/UI/BaroMobileTheme.swift; sourceTree = "<group>"; };
+		9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileVisualComponents.swift; path = Shared/UI/MobileVisualComponents.swift; sourceTree = "<group>"; };
+		9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileApp.swift; path = App/BaroMobileApp.swift; sourceTree = "<group>"; };
+		C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBarometerCollector.swift; path = App/Collectors/MobileBarometerCollector.swift; sourceTree = "<group>"; };
+		1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMediaDisplayCollector.swift; path = App/Collectors/MobileMediaDisplayCollector.swift; sourceTree = "<group>"; };
+		95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMotionSensorCollector.swift; path = App/Collectors/MobileMotionSensorCollector.swift; sourceTree = "<group>"; };
+		3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveActivityManager.swift; path = App/Coordinator/BaroLiveActivityManager.swift; sourceTree = "<group>"; };
+		37467EE9D81A8F492419C4C8 /* App/Coordinator/MobileSamplingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSamplingCoordinator.swift; path = App/Coordinator/MobileSamplingCoordinator.swift; sourceTree = "<group>"; };
+		92EA34FC3D9F2909873D1DB1 /* App/Views/BaroCompactVitalsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroCompactVitalsViews.swift; path = App/Views/BaroCompactVitalsViews.swift; sourceTree = "<group>"; };
+		D2BD6833A1D032AEF5750E1B /* App/Views/BaroMobileRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileRootView.swift; path = App/Views/BaroMobileRootView.swift; sourceTree = "<group>"; };
+		5171F95AAFD2F9D3E73E983E /* App/Views/MobileBarometerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBarometerCardView.swift; path = App/Views/MobileBarometerCardView.swift; sourceTree = "<group>"; };
+		91F45CA7F06767408923F454 /* App/Views/MobileCPUCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileCPUCardView.swift; path = App/Views/MobileCPUCardView.swift; sourceTree = "<group>"; };
+		CE86F2AE9DE88280C7A7F1FD /* App/Views/MobileDeviceInfoCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileDeviceInfoCardView.swift; path = App/Views/MobileDeviceInfoCardView.swift; sourceTree = "<group>"; };
+		60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMediaDisplayCardView.swift; path = App/Views/MobileMediaDisplayCardView.swift; sourceTree = "<group>"; };
+		D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMemoryCardView.swift; path = App/Views/MobileMemoryCardView.swift; sourceTree = "<group>"; };
+		F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileMotionSensorCardView.swift; path = App/Views/MobileMotionSensorCardView.swift; sourceTree = "<group>"; };
+		37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileNetworkCardView.swift; path = App/Views/MobileNetworkCardView.swift; sourceTree = "<group>"; };
+		B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileSettingsSheetView.swift; path = App/Views/MobileSettingsSheetView.swift; sourceTree = "<group>"; };
+		403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileStorageCardView.swift; path = App/Views/MobileStorageCardView.swift; sourceTree = "<group>"; };
+		26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileThermalBatteryCardView.swift; path = App/Views/MobileThermalBatteryCardView.swift; sourceTree = "<group>"; };
+		4E95E46408CD077E64953B2B /* Widget/BaroLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroLiveActivityWidget.swift; path = Widget/BaroLiveActivityWidget.swift; sourceTree = "<group>"; };
+		E74E512008C0ADDD45FD5300 /* Widget/BaroMobileWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileWidgetBundle.swift; path = Widget/BaroMobileWidgetBundle.swift; sourceTree = "<group>"; };
+		DB2D02F7A2EA093830C25EB8 /* Widget/BaroWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroWidgetProvider.swift; path = Widget/BaroWidgetProvider.swift; sourceTree = "<group>"; };
+		C144C248DB83BE7A9CC78DAD /* Widget/BaroWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroWidgetViews.swift; path = Widget/BaroWidgetViews.swift; sourceTree = "<group>"; };
+		F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RefreshBaroWidgetIntent.swift; path = Widget/RefreshBaroWidgetIntent.swift; sourceTree = "<group>"; };
+		4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaroMobileTests.swift; path = Tests/BaroMobileTests.swift; sourceTree = "<group>"; };
+		19D8AA9BE7148EFA7E3FC37C /* App/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = App/Assets.xcassets; sourceTree = "<group>"; };
+		91CD6354D0177760FB9663F9 /* App/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = App/Info.plist; sourceTree = "<group>"; };
+		021A30A2D0BF1C0A84213EBC /* Widget/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
+		EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		3BB1FBA46C80B26DFE4190AD /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		80077CD791BAEDA5C0996FC6 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		F103AC1A9115199EBA709569 /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		A108B925B07EBB106C64BF5F /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		7F3A8234644CE55542881B8A /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
+		8C15599070ED077C947613F5 /* CoreTelephony.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreTelephony.framework; path = System/Library/Frameworks/CoreTelephony.framework; sourceTree = SDKROOT; };
+		FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		627C2465CB248F60AB4080A6 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
+		70A87B7839DCE84F216936F6 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EBF7C444AA34B16A00FA800C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0172B0E611C5F0907A9432E7 /* SwiftUI.framework in Frameworks */,
+				CBA285A6D2FA28D18536EADD /* UIKit.framework in Frameworks */,
+				BBCD0ADBCF4BA48A108BC675 /* Metal.framework in Frameworks */,
+				AC78372B1DEF4EA1FD66E3A7 /* Network.framework in Frameworks */,
+				D4848A9B40C27B8D1114A0A0 /* WidgetKit.framework in Frameworks */,
+				2F7368FF1AA3C39B93E1BDAF /* CoreMotion.framework in Frameworks */,
+				B631C96A0EA065E52EF7CAE6 /* CoreTelephony.framework in Frameworks */,
+				2F29F89E3387519C36EDF0CB /* AVFoundation.framework in Frameworks */,
+				A6921C7BA7AEF922FEB76E53 /* ActivityKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6531F2205503E1BA3AF82DD4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F77ACE55A4003A5CFAA05F1 /* WidgetKit.framework in Frameworks */,
+				7EE3AF23E469574EE60AA832 /* SwiftUI.framework in Frameworks */,
+				7718BB21DB46569242EA6630 /* Metal.framework in Frameworks */,
+				921B2D26E0FF8DF2B36DE341 /* Network.framework in Frameworks */,
+				767DA06E44B0499C160FBB35 /* ActivityKit.framework in Frameworks */,
+				E0EFE5ACA99D757B1F89FF4A /* AppIntents.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2A733CB9EF4FB622A51E477 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		9E1B1A1535828EFD7A992048 = {
+			isa = PBXGroup;
+			children = (
+				4BC6FC5F2DF8F7D9B28A736C /* Shared */,
+				8475FC51AB7BFD64C80513C9 /* App */,
+				727061ECAC8D35BDA0868E7F /* Widget */,
+				775F01E37B559B3B1B2DF8A1 /* Tests */,
+				18690A86F7E46EE4A9208A56 /* Frameworks */,
+				FD2F4F7C159C39635A4823A8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4BC6FC5F2DF8F7D9B28A736C /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				F77251C07B834AD683400A2E /* Shared/Collectors/DeviceSpecReader.swift */,
+				7A42892354597550F8FDD91C /* Shared/Collectors/MobileBatteryThermalCollector.swift */,
+				2630DB52D439F4B9709D1F36 /* Shared/Collectors/MobileCPUCollector.swift */,
+				3C5ECAEE27CE714F3BCAC5A0 /* Shared/Collectors/MobileMemoryCollector.swift */,
+				8B8CF92D9768D149334B805E /* Shared/Collectors/MobileNetworkCollector.swift */,
+				E9048E4566E069DBA2FD7D9C /* Shared/Collectors/MobileStorageCollector.swift */,
+				A27F96F9440056286732CBF0 /* Shared/Diagnostics/MobileHealthAnalyzer.swift */,
+				0E18723F04BB7E0FA6A391FF /* Shared/Diagnostics/MobileSnapshotExporter.swift */,
+				24388A59E11565C85618A23F /* Shared/Formatting/MobileByteFormatter.swift */,
+				448DA0719B6A7707ED062F0D /* Shared/Formatting/MobileL10n.swift */,
+				94090C52D4E06C09398BA350 /* Shared/Models/BaroLiveAttributes.swift */,
+				42B188801C119FEEEEA3F468 /* Shared/Models/MobileSettings.swift */,
+				8997B7C3F4D811D9D62930BB /* Shared/Models/MobileSystemSnapshot.swift */,
+				3FFDE4F5141EF02553D37912 /* Shared/Storage/MobileRingBuffer.swift */,
+				840069BC312708297AE84C5F /* Shared/UI/BaroMobileTheme.swift */,
+				9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */,
+			);
+			name = Shared;
+			sourceTree = "<group>";
+		};
+		8475FC51AB7BFD64C80513C9 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */,
+				C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */,
+				1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */,
+				95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */,
+				3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */,
+				37467EE9D81A8F492419C4C8 /* App/Coordinator/MobileSamplingCoordinator.swift */,
+				92EA34FC3D9F2909873D1DB1 /* App/Views/BaroCompactVitalsViews.swift */,
+				D2BD6833A1D032AEF5750E1B /* App/Views/BaroMobileRootView.swift */,
+				5171F95AAFD2F9D3E73E983E /* App/Views/MobileBarometerCardView.swift */,
+				91F45CA7F06767408923F454 /* App/Views/MobileCPUCardView.swift */,
+				CE86F2AE9DE88280C7A7F1FD /* App/Views/MobileDeviceInfoCardView.swift */,
+				60AB02669E837D049CA98CCC /* App/Views/MobileMediaDisplayCardView.swift */,
+				D09A8FBBBA6700AED3BF2538 /* App/Views/MobileMemoryCardView.swift */,
+				F53E4970FFD92ED3A32A28CB /* App/Views/MobileMotionSensorCardView.swift */,
+				37150E38E8A3BDD1C72B5F2D /* App/Views/MobileNetworkCardView.swift */,
+				B2762526ED23C2976AE2AA76 /* App/Views/MobileSettingsSheetView.swift */,
+				403FE6B3E82F34EAC130BC67 /* App/Views/MobileStorageCardView.swift */,
+				26B34A8828727F1ABA1FBD3F /* App/Views/MobileThermalBatteryCardView.swift */,
+				19D8AA9BE7148EFA7E3FC37C /* App/Assets.xcassets */,
+				91CD6354D0177760FB9663F9 /* App/Info.plist */,
+			);
+			name = App;
+			sourceTree = "<group>";
+		};
+		727061ECAC8D35BDA0868E7F /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				4E95E46408CD077E64953B2B /* Widget/BaroLiveActivityWidget.swift */,
+				E74E512008C0ADDD45FD5300 /* Widget/BaroMobileWidgetBundle.swift */,
+				DB2D02F7A2EA093830C25EB8 /* Widget/BaroWidgetProvider.swift */,
+				C144C248DB83BE7A9CC78DAD /* Widget/BaroWidgetViews.swift */,
+				F94B0869B961A75662A56435 /* Widget/RefreshBaroWidgetIntent.swift */,
+				021A30A2D0BF1C0A84213EBC /* Widget/Info.plist */,
+			);
+			name = Widget;
+			sourceTree = "<group>";
+		};
+		775F01E37B559B3B1B2DF8A1 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				4D1BC1AF4A19F525B9CA40D3 /* Tests/BaroMobileTests.swift */,
+			);
+			name = Tests;
+			sourceTree = "<group>";
+		};
+		18690A86F7E46EE4A9208A56 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */,
+				3BB1FBA46C80B26DFE4190AD /* UIKit.framework */,
+				80077CD791BAEDA5C0996FC6 /* Metal.framework */,
+				F103AC1A9115199EBA709569 /* Network.framework */,
+				A108B925B07EBB106C64BF5F /* WidgetKit.framework */,
+				7F3A8234644CE55542881B8A /* CoreMotion.framework */,
+				8C15599070ED077C947613F5 /* CoreTelephony.framework */,
+				FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */,
+				627C2465CB248F60AB4080A6 /* ActivityKit.framework */,
+				70A87B7839DCE84F216936F6 /* AppIntents.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		FD2F4F7C159C39635A4823A8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				77E866530611323F2B1E9BEB /* BaroMobile.app */,
+				1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */,
+				F3B4F207E6337F664D6D3CB5 /* BaroMobileTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		143E170BC486AA58904BE6A4 /* BaroMobile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BFB7885D76359168797C52CE /* Build configuration list for PBXNativeTarget "BaroMobile" */;
+			buildPhases = (
+				E59D8460B0F054A61ACB340C /* Sources */,
+				EBF7C444AA34B16A00FA800C /* Frameworks */,
+				EF49C7E8B8C49E1C311AA962 /* Resources */,
+				57A082725893C2DE0CAD2D08 /* Embed Foundation Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				F3012DA0EED993A03F032D8C /* PBXTargetDependency */,
+			);
+			name = BaroMobile;
+			productName = BaroMobile;
+			productReference = 77E866530611323F2B1E9BEB /* BaroMobile.app */;
+			productType = "com.apple.product-type.application";
+		};
+		58536583ECDF2172DD266AA1 /* BaroMobileWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 95A20ACD4F4CCEDB969F0819 /* Build configuration list for PBXNativeTarget "BaroMobileWidget" */;
+			buildPhases = (
+				3729D0A07788F0C2AE61E382 /* Sources */,
+				6531F2205503E1BA3AF82DD4 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = BaroMobileWidget;
+			productName = BaroMobileWidget;
+			productReference = 1B4DCE0AF58E48842925E340 /* BaroMobileWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		10C9827DD042EDEFB1CD6334 /* BaroMobileTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DDBF44DD7E48939BB4DF4603 /* Build configuration list for PBXNativeTarget "BaroMobileTests" */;
+			buildPhases = (
+				A651E243731B7D88C7383F4E /* Sources */,
+				B2A733CB9EF4FB622A51E477 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (
+				0802DF72C166AC1FE9D5DDD1 /* PBXTargetDependency */,
+			);
+			name = BaroMobileTests;
+			productName = BaroMobileTests;
+			productReference = F3B4F207E6337F664D6D3CB5 /* BaroMobileTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F3A70A9F3446747AA073F0B2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					143E170BC486AA58904BE6A4 = { CreatedOnToolsVersion = 16.0; };
+					58536583ECDF2172DD266AA1 = { CreatedOnToolsVersion = 16.0; };
+					10C9827DD042EDEFB1CD6334 = { CreatedOnToolsVersion = 16.0; TestTargetID = 143E170BC486AA58904BE6A4; };
+				};
+			};
+			buildConfigurationList = 3DFDAAE330E960312541C934 /* Build configuration list for PBXProject "BaroMobile" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (en, "zh-Hans", Base);
+			mainGroup = 9E1B1A1535828EFD7A992048;
+			productRefGroup = FD2F4F7C159C39635A4823A8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				143E170BC486AA58904BE6A4 /* BaroMobile */,
+				58536583ECDF2172DD266AA1 /* BaroMobileWidget */,
+				10C9827DD042EDEFB1CD6334 /* BaroMobileTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EF49C7E8B8C49E1C311AA962 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				744A9C8B4A9AA8D91B279076 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E59D8460B0F054A61ACB340C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA6EF7EEF6A96C15DBA11D5A /* DeviceSpecReader.swift in Sources */,
+				9C2BFFD081AC60C3116CB048 /* MobileBatteryThermalCollector.swift in Sources */,
+				40BC4610B481EEFFC3C39089 /* MobileCPUCollector.swift in Sources */,
+				33D6960F02D1082681DBB8AA /* MobileMemoryCollector.swift in Sources */,
+				156B7AC1CB2F97049E63C2A0 /* MobileNetworkCollector.swift in Sources */,
+				5D071B5DEA3D8BCBB7B08B11 /* MobileStorageCollector.swift in Sources */,
+				FB31C92A87C57BDB51466941 /* MobileHealthAnalyzer.swift in Sources */,
+				4062BB49370DED0548DFD385 /* MobileSnapshotExporter.swift in Sources */,
+				5F84821F56E8DF823AB559DA /* MobileByteFormatter.swift in Sources */,
+				174CD51E42567DC887EEAA7F /* MobileL10n.swift in Sources */,
+				585E2816C0DDE59839521DA5 /* BaroLiveAttributes.swift in Sources */,
+				ED226F43C484898EBBFA1B76 /* MobileSettings.swift in Sources */,
+				DBFB62A1E963B3A12F0F997B /* MobileSystemSnapshot.swift in Sources */,
+				C41A886A7EA3D897BDBD49F9 /* MobileRingBuffer.swift in Sources */,
+				2960FBDBD73A32D7D297FE95 /* BaroMobileTheme.swift in Sources */,
+				3B684F9AAF3450E1E6F371DA /* MobileVisualComponents.swift in Sources */,
+				72B6D4054785536A122046F7 /* BaroMobileApp.swift in Sources */,
+				6EF534EF552AB65F8130C1BC /* MobileBarometerCollector.swift in Sources */,
+				D37B11154AD547EEED15DB56 /* MobileMediaDisplayCollector.swift in Sources */,
+				9DA3DFA03D18EDAD297D754C /* MobileMotionSensorCollector.swift in Sources */,
+				E9EC8ACA456E12FE88E4E5F2 /* BaroLiveActivityManager.swift in Sources */,
+				66DBB7D3CF82B9369E7725EF /* MobileSamplingCoordinator.swift in Sources */,
+				A2A0DF3920374C19ACB11A51 /* BaroCompactVitalsViews.swift in Sources */,
+				130ED5D320C4AB01E79B1772 /* BaroMobileRootView.swift in Sources */,
+				EB8FFB97C7D92FEDE4AF6B19 /* MobileBarometerCardView.swift in Sources */,
+				2AE7839C09BC61445B8E5832 /* MobileCPUCardView.swift in Sources */,
+				F6B4DC38F5EC4E10794E1188 /* MobileDeviceInfoCardView.swift in Sources */,
+				D9C96B3BB2002D9F2590DBAF /* MobileMediaDisplayCardView.swift in Sources */,
+				61A64D943257C84B5D3F149A /* MobileMemoryCardView.swift in Sources */,
+				CEED9B3C7E32A6EF85A94495 /* MobileMotionSensorCardView.swift in Sources */,
+				7EF5CD37DECF87228E0C9665 /* MobileNetworkCardView.swift in Sources */,
+				101F74E585F2600C1AE3F559 /* MobileSettingsSheetView.swift in Sources */,
+				460EA1607C1C4BEB02255E26 /* MobileStorageCardView.swift in Sources */,
+				86B0763D8F96455327D2CC8F /* MobileThermalBatteryCardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3729D0A07788F0C2AE61E382 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5ED45917664644AA6DCE08D6 /* DeviceSpecReader.swift in Sources */,
+				F9EF69FF49C6FE5755A521B3 /* MobileBatteryThermalCollector.swift in Sources */,
+				91F62B40A5BF23B2EA6B0FB8 /* MobileCPUCollector.swift in Sources */,
+				CB7789D4EA56C938FD0D0EC0 /* MobileMemoryCollector.swift in Sources */,
+				E0C321B4BBDC85899ED17732 /* MobileNetworkCollector.swift in Sources */,
+				6A20BFAF0D9C25FF5CC700A7 /* MobileStorageCollector.swift in Sources */,
+				168204C7FF108EBED3CC3826 /* MobileHealthAnalyzer.swift in Sources */,
+				B5E59659C6F5614CEC6F1D28 /* MobileSnapshotExporter.swift in Sources */,
+				F563BA826E3EEADBF1AB5797 /* MobileByteFormatter.swift in Sources */,
+				1A18D4E2F3D53FE4A07BEF1D /* MobileL10n.swift in Sources */,
+				5EF6A9091DB043CC90E39F91 /* BaroLiveAttributes.swift in Sources */,
+				0FF55DA53C51E7C59F8F5CAC /* MobileSettings.swift in Sources */,
+				FE3ECDA56501885C5A324D9E /* MobileSystemSnapshot.swift in Sources */,
+				82E7255B8EA390B020844A05 /* MobileRingBuffer.swift in Sources */,
+				96F27E84C359A70B715F3DCA /* BaroMobileTheme.swift in Sources */,
+				AE8BD632163762DFEDC429E1 /* MobileVisualComponents.swift in Sources */,
+				194080DD8696AA4E8EA129F1 /* BaroLiveActivityWidget.swift in Sources */,
+				29A57E8873372A40C9C5E762 /* BaroMobileWidgetBundle.swift in Sources */,
+				B6BD694F738FB7EEC50F80E7 /* BaroWidgetProvider.swift in Sources */,
+				97CD19CAE8097B64640F4962 /* BaroWidgetViews.swift in Sources */,
+				D6B3E97DEE4BEB0E42E09E44 /* RefreshBaroWidgetIntent.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A651E243731B7D88C7383F4E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB3770E6DBA37A7CDD4A86FE /* BaroMobileTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F3012DA0EED993A03F032D8C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 58536583ECDF2172DD266AA1 /* BaroMobileWidget */;
+			targetProxy = 281DBFCBDE8DC00DE603114C /* PBXContainerItemProxy */;
+		};
+		0802DF72C166AC1FE9D5DDD1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 143E170BC486AA58904BE6A4 /* BaroMobile */;
+			targetProxy = 51CF54FF65426FB5E7DCD1B9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		23BB12D90D77BB81E84E5640 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		84ECF75F85B5548CFEF7501F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B6EFB6E28596D55E41BC0C77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		D3B69749B4641EAE938B571F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		DE1DC9B7E1FF95560930CF83 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Debug;
+		};
+		C522BCA499C6D89D1669A16D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Release;
+		};
+		8F9900F62C4F1A34CCE7C91D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BaroMobile.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BaroMobile";
+			};
+			name = Debug;
+		};
+		2A79303AC6A2A52ED179CC9D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baro.mobile.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BaroMobile.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BaroMobile";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3DFDAAE330E960312541C934 /* Build configuration list for PBXProject "BaroMobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				23BB12D90D77BB81E84E5640 /* Debug */,
+				84ECF75F85B5548CFEF7501F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BFB7885D76359168797C52CE /* Build configuration list for PBXNativeTarget "BaroMobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B6EFB6E28596D55E41BC0C77 /* Debug */,
+				D3B69749B4641EAE938B571F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		95A20ACD4F4CCEDB969F0819 /* Build configuration list for PBXNativeTarget "BaroMobileWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DE1DC9B7E1FF95560930CF83 /* Debug */,
+				C522BCA499C6D89D1669A16D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DDBF44DD7E48939BB4DF4603 /* Build configuration list for PBXNativeTarget "BaroMobileTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8F9900F62C4F1A34CCE7C91D /* Debug */,
+				2A79303AC6A2A52ED179CC9D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F3A70A9F3446747AA073F0B2 /* Project object */;
+}

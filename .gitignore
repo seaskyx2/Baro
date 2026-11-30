@@ -6,3 +6,11 @@ DerivedData/
 *.xcworkspace
 *.xcuserdata
 .DS_Store
+xcuserdata/
+!BaroMobile/BaroMobile.xcodeproj/
+BaroMobile/BaroMobile.xcodeproj/*
+!BaroMobile/BaroMobile.xcodeproj/project.pbxproj
+!BaroMobile/BaroMobile.xcodeproj/xcshareddata/
+BaroMobile/BaroMobile.xcodeproj/xcshareddata/*
+!BaroMobile/BaroMobile.xcodeproj/xcshareddata/xcschemes/
+!BaroMobile/BaroMobile.xcodeproj/xcshareddata/xcschemes/BaroMobile.xcscheme

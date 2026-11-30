@@ -1,0 +1,254 @@
+import Darwin
+import Foundation
+import Network
+
+public final class MobileNetworkCollector: @unchecked Sendable {
+    public struct InterfaceTotals: Sendable, Equatable {
+        public let inBytes: UInt32
+        public let outBytes: UInt32
+
+        public init(inBytes: UInt32, outBytes: UInt32) {
+            self.inBytes = inBytes
+            self.outBytes = outBytes
+        }
+    }
+
+    private struct PathSnapshotState: Sendable {
+        var type: MobileNetworkType = .disconnected
+        var isConstrained: Bool = false
+        var isExpensive: Bool = false
+        var hasUpdated: Bool = false
+    }
+
+    private let lock = NSLock()
+    private var previousSample: (totals: [String: InterfaceTotals], timestamp: Date)?
+    private var sessionDownloadBytes: UInt64 = 0
+    private var sessionUploadBytes: UInt64 = 0
+    private var pathState = PathSnapshotState()
+    private let pathMonitor: NWPathMonitor?
+
+    private static let excludedPrefixes = [
+        "lo", "utun", "awdl", "llw", "anpi", "ap", "bridge", "gif", "stf", "ipsec", "XHC", "vmenet"
+    ]
+
+    public init(startPathMonitor: Bool = true) {
+        if startPathMonitor {
+            let monitor = NWPathMonitor()
+            self.pathMonitor = monitor
+            let queue = DispatchQueue(label: "com.baro.mobile.nwpath", qos: .utility)
+            monitor.pathUpdateHandler = { [weak self] path in
+                guard let self else { return }
+                let resolvedType: MobileNetworkType
+                if path.status != .satisfied {
+                    resolvedType = .disconnected
+                } else if path.usesInterfaceType(.wifi) {
+                    resolvedType = .wifi
+                } else if path.usesInterfaceType(.cellular) {
+                    resolvedType = .cellular
+                } else if path.usesInterfaceType(.wiredEthernet) {
+                    resolvedType = .wired
+                } else {
+                    resolvedType = .other
+                }
+                self.lock.lock()
+                self.pathState = PathSnapshotState(
+                    type: resolvedType,
+                    isConstrained: path.isConstrained,
+                    isExpensive: path.isExpensive,
+                    hasUpdated: true
+                )
+                self.lock.unlock()
+            }
+            monitor.start(queue: queue)
+        } else {
+            self.pathMonitor = nil
+        }
+    }
+
+    deinit {
+        pathMonitor?.cancel()
+    }
+
+    public func resetBaseline() {
+        lock.lock()
+        previousSample = nil
+        lock.unlock()
+    }
+
+    /// 32 位网卡计数器安全差分（支持自然 4GiB 回绕与单次异常跳变保护）
+    public static func computeSafeTrafficDelta(
+        currentTotals: [String: InterfaceTotals],
+        previousTotals: [String: InterfaceTotals],
+        elapsedSeconds: TimeInterval
+    ) -> (deltaIn: UInt64, deltaOut: UInt64) {
+        var totalIn: UInt64 = 0
+        var totalOut: UInt64 = 0
+        // 设定合理上限：每秒不超过 2 GiB 防止驱动重置导致的假尖峰
+        let maxReasonableDelta = UInt64(max(1.0, elapsedSeconds) * 2_147_483_648.0)
+
+        for (iface, curr) in currentTotals {
+            guard let old = previousTotals[iface] else { continue }
+            let dIn = UInt64(curr.inBytes &- old.inBytes)
+            let dOut = UInt64(curr.outBytes &- old.outBytes)
+            if dIn <= maxReasonableDelta {
+                totalIn += dIn
+            }
+            if dOut <= maxReasonableDelta {
+                totalOut += dOut
+            }
+        }
+        return (totalIn, totalOut)
+    }
+
+    public func sample(cellularRadioTech: String? = nil) -> MobileNetworkSnapshot {
+        let info = readInterfaceTotalsAndIPv4()
+        let now = Date()
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var downloadSpeed = 0.0
+        var uploadSpeed = 0.0
+
+        if let prev = previousSample {
+            let dt = now.timeIntervalSince(prev.timestamp)
+            if dt > 0.05 && dt < 30.0 {
+                let delta = Self.computeSafeTrafficDelta(
+                    currentTotals: info.totals,
+                    previousTotals: prev.totals,
+                    elapsedSeconds: dt
+                )
+                sessionDownloadBytes += delta.deltaIn
+                sessionUploadBytes += delta.deltaOut
+                downloadSpeed = Double(delta.deltaIn) / dt
+                uploadSpeed = Double(delta.deltaOut) / dt
+            }
+        }
+
+        previousSample = (info.totals, now)
+
+        let primaryInterface = info.order.first(where: { info.ipv4Map[$0] != nil })
+            ?? info.order.first(where: { $0.hasPrefix("en") })
+            ?? info.order.first
+            ?? "--"
+        let localIP = info.ipv4Map[primaryInterface] ?? info.ipv4Map.values.first ?? "--"
+
+        let resolvedType: MobileNetworkType
+        if pathState.hasUpdated {
+            resolvedType = pathState.type
+        } else if !info.ipv4Map.isEmpty {
+            resolvedType = primaryInterface.hasPrefix("pdp_ip") ? .cellular : .wifi
+        } else {
+            resolvedType = .disconnected
+        }
+
+        return MobileNetworkSnapshot(
+            downloadBytesPerSec: downloadSpeed,
+            uploadBytesPerSec: uploadSpeed,
+            sessionDownloadBytes: sessionDownloadBytes,
+            sessionUploadBytes: sessionUploadBytes,
+            connectionType: resolvedType,
+            primaryInterface: primaryInterface,
+            localIPAddress: localIP,
+            isConstrained: pathState.isConstrained,
+            isExpensive: pathState.isExpensive,
+            cellularRadioTech: cellularRadioTech,
+            isVPNActive: info.isVPNActive,
+            hasIPv6: info.hasIPv6
+        )
+    }
+
+    private func readInterfaceTotalsAndIPv4() -> (
+        totals: [String: InterfaceTotals],
+        ipv4Map: [String: String],
+        order: [String],
+        isVPNActive: Bool,
+        hasIPv6: Bool
+    ) {
+        var ifap: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifap) == 0, let firstAddr = ifap else {
+            return ([:], [:], [], false, false)
+        }
+        defer { freeifaddrs(firstAddr) }
+
+        var totals: [String: InterfaceTotals] = [:]
+        var ipv4Map: [String: String] = [:]
+        var interfaceOrder: [String] = []
+        var isVPNActive = false
+        var hasIPv6 = false
+
+        var ptr: UnsafeMutablePointer<ifaddrs>? = firstAddr
+        while let current = ptr {
+            let flags = Int32(current.pointee.ifa_flags)
+            let isUp = (flags & IFF_UP) != 0
+            let isRunning = (flags & IFF_RUNNING) != 0
+            let isLoopback = (flags & IFF_LOOPBACK) != 0
+
+            if isUp, isRunning, !isLoopback, let namePtr = current.pointee.ifa_name, let addr = current.pointee.ifa_addr {
+                let name = String(cString: namePtr)
+                let family = Int32(addr.pointee.sa_family)
+
+                if Self.isPhysicalInterface(name) {
+                    if family == AF_LINK, let dataPtr = current.pointee.ifa_data {
+                        let ifData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
+                        totals[name] = InterfaceTotals(
+                            inBytes: UInt32(truncatingIfNeeded: ifData.ifi_ibytes),
+                            outBytes: UInt32(truncatingIfNeeded: ifData.ifi_obytes)
+                        )
+                        if !interfaceOrder.contains(name) {
+                            interfaceOrder.append(name)
+                        }
+                    } else if family == AF_INET, let ip = numericAddress(addr), !ip.hasPrefix("169.254.") {
+                        ipv4Map[name] = ip
+                    } else if family == AF_INET6, let ip6 = numericAddress(addr), !ip6.hasPrefix("fe80:") {
+                        hasIPv6 = true
+                    }
+                } else if Self.isVPNInterface(name) {
+                    if family == AF_INET, let ip = numericAddress(addr), !ip.hasPrefix("169.254.") {
+                        isVPNActive = true
+                    } else if family == AF_INET6, let ip6 = numericAddress(addr), !ip6.hasPrefix("fe80:") {
+                        isVPNActive = true
+                    }
+                }
+            }
+            ptr = current.pointee.ifa_next
+        }
+
+        return (totals, ipv4Map, interfaceOrder, isVPNActive, hasIPv6)
+    }
+
+    private func numericAddress(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {
+        var ipBuffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        let len = socklen_t(addr.pointee.sa_len)
+        guard getnameinfo(addr, len, &ipBuffer, socklen_t(ipBuffer.count), nil, 0, NI_NUMERICHOST) == 0 else {
+            return nil
+        }
+        let bytes = ipBuffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    public static func isPhysicalInterface(_ name: String) -> Bool {
+        for prefix in excludedPrefixes where name.hasPrefix(prefix) {
+            return false
+        }
+        return name.hasPrefix("en") || name.hasPrefix("pdp_ip")
+    }
+
+    public static func isVPNInterface(_ name: String) -> Bool {
+        name.hasPrefix("utun") || name.hasPrefix("ipsec") || name.hasPrefix("ppp")
+    }
+
+    public static func classifyRadioAccessTechnology(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if raw.hasSuffix("NR") && !raw.hasSuffix("NRNSA") { return "5G NR" }
+        if raw.hasSuffix("NRNSA") { return "5G NSA" }
+        if raw.hasSuffix("LTE") { return "4G LTE" }
+        if raw.hasSuffix("HSDPA") || raw.hasSuffix("HSUPA") || raw.hasSuffix("WCDMA") || raw.hasSuffix("eHRPD") || raw.contains("EVDO") {
+            return "3G"
+        }
+        if raw.hasSuffix("Edge") || raw.hasSuffix("GPRS") || raw.hasSuffix("CDMA1x") {
+            return "2G"
+        }
+        return nil
+    }
+}
