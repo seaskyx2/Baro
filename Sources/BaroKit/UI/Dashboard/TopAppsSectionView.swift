@@ -47,19 +47,33 @@ public struct TopAppsSectionView: View {
         let items = mode == .cpu ? topCPUApps : topMemoryApps
 
         VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(BaroL10n.t("资源占用排行（按 App 归并）", "Top Apps (Grouped)", lang: lang))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Picker("", selection: modeBinding) {
+            BaroCardHeader(icon: "square.stack.3d.up", title: BaroL10n.t("资源占用排行", "Top Apps", lang: lang)) {
+                HStack(spacing: 2) {
                     ForEach(SortMode.allCases, id: \.self) { m in
-                        Text(m.title(lang: lang)).tag(m)
+                        let isSelected = m == mode
+                        Button {
+                            withAnimation(.snappy(duration: 0.18)) {
+                                preferredModeRaw = m.rawValue
+                            }
+                        } label: {
+                            Text(m.title(lang: lang))
+                                .font(.system(size: 9.5, weight: isSelected ? .semibold : .medium))
+                                .foregroundStyle(isSelected ? .primary : .secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2.5)
+                                .background {
+                                    if isSelected {
+                                        Capsule()
+                                            .fill(Color.primary.opacity(0.12))
+                                    }
+                                }
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented)
-                .controlSize(.mini)
-                .frame(width: 96)
+                .padding(2)
+                .background(Color.primary.opacity(0.055), in: Capsule())
             }
 
             if items.isEmpty {
@@ -95,9 +109,9 @@ public struct TopAppsSectionView: View {
             ? String(format: "%.1f%%", app.cpuPercent)
             : ByteFormatter.memorySize(app.memoryBytes)
 
-        return HStack(spacing: 7) {
+        return HStack(spacing: 6) {
             appIcon(for: app)
-                .frame(width: 15, height: 15)
+                .frame(width: 14, height: 14)
 
             Text(app.name)
                 .font(.system(size: 10.5, weight: .medium))
@@ -119,12 +133,12 @@ public struct TopAppsSectionView: View {
                 tint: mode == .cpu ? BaroPalette.pCore : BaroPalette.memoryApp,
                 height: 4
             )
-            .frame(width: 58)
+            .frame(width: 56)
 
             Text(valueLabel)
                 .font(.system(size: 10, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.primary)
-                .frame(width: 52, alignment: .trailing)
+                .frame(width: 50, alignment: .trailing)
         }
     }
 

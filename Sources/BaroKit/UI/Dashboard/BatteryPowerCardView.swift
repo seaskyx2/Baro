@@ -4,19 +4,28 @@ import SwiftUI
 public struct BatteryPowerCardView: View {
     public let batteryPower: BatteryPowerSnapshot
     public let sleepBlockers: [SleepBlocker]
+    public let usbDevices: [USBDeviceSpeedInfo]
     public let previewLaptopMode: Bool
     public let lang: ResolvedLanguage
+    public let isExpanded: Bool
+    public let onToggleExpand: () -> Void
 
     public init(
         batteryPower: BatteryPowerSnapshot,
         sleepBlockers: [SleepBlocker] = [],
+        usbDevices: [USBDeviceSpeedInfo] = [],
         previewLaptopMode: Bool,
-        lang: ResolvedLanguage
+        lang: ResolvedLanguage,
+        isExpanded: Bool = false,
+        onToggleExpand: @escaping () -> Void = {}
     ) {
         self.batteryPower = batteryPower
         self.sleepBlockers = sleepBlockers
+        self.usbDevices = usbDevices
         self.previewLaptopMode = previewLaptopMode
         self.lang = lang
+        self.isExpanded = isExpanded
+        self.onToggleExpand = onToggleExpand
     }
 
     public var body: some View {
@@ -40,14 +49,22 @@ public struct BatteryPowerCardView: View {
         }()
 
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(BaroL10n.t("电源与电池", "Power & Battery", lang: lang), systemImage: displaySnapshot.hasInternalBattery ? "battery.75percent" : "powerplug.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(statusBadge)
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(displaySnapshot.isCharging ? BaroPalette.batteryHealthy : .secondary)
+            BaroCardHeader(
+                icon: displaySnapshot.hasInternalBattery ? "battery.75percent" : "powerplug.fill",
+                title: BaroL10n.t("电源与电池", "Power & Battery", lang: lang)
+            ) {
+                if !displaySnapshot.hasInternalBattery && displaySnapshot.powerWatts > 0 {
+                    Text(String(format: "%.1f W", displaySnapshot.powerWatts))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                } else {
+                    Text(statusBadge)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(displaySnapshot.isCharging ? BaroPalette.batteryHealthy : .secondary)
+                        .lineLimit(1)
+                }
             }
 
             if displaySnapshot.hasInternalBattery {
@@ -56,23 +73,67 @@ public struct BatteryPowerCardView: View {
                 desktopPowerView(displaySnapshot)
             }
 
-            if let firstBlocker = sleepBlockers.first {
-                HStack(spacing: 4) {
-                    Image(systemName: "moon.zzz")
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(BaroPalette.healthColor(for: .moderate))
-                    Text(BaroL10n.t(
-                        "防休眠: \(firstBlocker.processName)",
-                        "No-Sleep: \(firstBlocker.processName)",
-                        lang: lang
-                    ))
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            Spacer(minLength: 0)
+
+            if sleepBlockers.first != nil || !usbDevices.isEmpty {
+                HStack(spacing: 6) {
+                    if let firstBlocker = sleepBlockers.first {
+                        HStack(spacing: 3) {
+                            Image(systemName: "moon.zzz")
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundStyle(BaroPalette.healthColor(for: .moderate))
+                            Text(firstBlocker.processName)
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if !usbDevices.isEmpty {
+                        HStack(spacing: 3) {
+                            Image(systemName: "cable.connector")
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundStyle(usbDevices.contains(where: \.isSlowUSB2) ? BaroPalette.healthColor(for: .moderate) : .secondary)
+                            Text("USB/TB ×\(usbDevices.count)")
+                                .font(.system(size: 9, weight: .medium).monospacedDigit())
+                                .foregroundStyle(.secondary)
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
+
+            if isExpanded && !usbDevices.isEmpty {
+                Divider().opacity(0.3)
+                VStack(alignment: .leading, spacing: 3.5) {
+                    ForEach(usbDevices.prefix(4)) { dev in
+                        HStack(spacing: 6) {
+                            Text(dev.name)
+                                .font(.system(size: 9.5, weight: .medium))
+                                .lineLimit(1)
+                            Spacer()
+                            Text(dev.speedLabel)
+                                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(dev.isSlowUSB2 ? BaroPalette.healthColor(for: .moderate) : BaroPalette.batteryHealthy)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
-        .bentoCard()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .bentoCard(isExpanded: isExpanded)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if !usbDevices.isEmpty || isExpanded {
+                onToggleExpand()
+            }
+        }
     }
 
     private func laptopBatteryView(_ snap: BatteryPowerSnapshot) -> some View {
@@ -99,9 +160,16 @@ public struct BatteryPowerCardView: View {
                             .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                             .foregroundStyle(.secondary)
                     } else if let watts = snap.adapterWatts {
-                        Text(BaroL10n.t("适配器 \(watts)W", "\(watts)W Adapter", lang: lang))
+                        let pdDetail: String = {
+                            if let v = snap.adapterVoltageVolts, let a = snap.adapterCurrentAmps {
+                                return String(format: " (%.0fV·%.1fA)", v, a)
+                            }
+                            return ""
+                        }()
+                        Text(BaroL10n.t("适配器 \(watts)W\(pdDetail)", "\(watts)W\(pdDetail)", lang: lang))
                             .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
             }
@@ -130,24 +198,21 @@ public struct BatteryPowerCardView: View {
 
     private func desktopPowerView(_ snap: BatteryPowerSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Circle()
                     .fill(BaroPalette.batteryHealthy)
-                    .frame(width: 6, height: 6)
-                Text(snap.powerWatts > 0
-                     ? BaroL10n.t(String(format: "整机输入 %.1f W", snap.powerWatts), String(format: "System In %.1f W", snap.powerWatts), lang: lang)
-                     : BaroL10n.t("交流电源稳定供电", "Stable AC Power", lang: lang))
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .frame(width: 5.5, height: 5.5)
+                Text(BaroL10n.t("交流电源稳定供电", "Stable AC Power", lang: lang))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .lineLimit(1)
                 Spacer()
             }
 
             if snap.peripherals.isEmpty {
-                Text(BaroL10n.t("未连接苹果 HID 无线外设", "No Apple HID peripherals", lang: lang))
+                Text(BaroL10n.t("未连接无线外设", "No HID Peripherals", lang: lang))
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
-                Text(BaroL10n.t("可在设置中预览笔记本电池卡", "Preview laptop card in Preferences", lang: lang))
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             } else {
                 ForEach(snap.peripherals.prefix(2)) { item in
                     HStack(spacing: 5) {
@@ -161,9 +226,10 @@ public struct BatteryPowerCardView: View {
                             tint: item.percent <= 15 ? BaroPalette.healthColor(for: .elevated) : BaroPalette.batteryHealthy,
                             height: 4
                         )
-                        .frame(width: 34)
+                        .frame(width: 36)
                         Text("\(item.percent)%")
                             .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                            .frame(width: 30, alignment: .trailing)
                     }
                 }
             }

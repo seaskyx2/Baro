@@ -260,6 +260,7 @@ public struct SettingsView: View {
                 Toggle(BaroL10n.t("实时网络吞吐", "Network Throughput", lang: lang), isOn: $settings.showNetworkCard)
                 Toggle(BaroL10n.t("磁盘存储与读写速率", "Storage & Disk I/O", lang: lang), isOn: $settings.showDiskCard)
                 Toggle(BaroL10n.t("电源、电池与苹果外设电量", "Power, Battery & Apple HID", lang: lang), isOn: $settings.showBatteryPowerCard)
+                Toggle(BaroL10n.t("显示、音频与麦克风/摄像头占用条", "Display, Audio & Mic/Cam Strip", lang: lang), isOn: $settings.showHardwareStatusStrip)
                 Toggle(BaroL10n.t("按 App 归并 Top 5 资源榜", "Top 5 Grouped Apps", lang: lang), isOn: $settings.showTopAppsSection)
                 Toggle(BaroL10n.t("在台式机上预览笔记本电池卡片", "Preview Laptop Battery Card on Desktop", lang: lang), isOn: $settings.previewLaptopBatteryOnDesktop)
             }

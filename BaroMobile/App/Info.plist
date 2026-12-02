@@ -23,7 +23,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMotionUsageDescription</key>
-	<string>仅在您主动开启“物理气压晴雨表”卡片时，用于只读获取实时大气压与相对海拔变化，不会记录或上传任何位置与运动轨迹。</string>
+	<string>仅在您主动开启“物理气压晴雨表”卡片时，用于本机只读展示实时大气压、相对海拔变化及今日步数/爬升楼层，不会记录、导出或上传任何位置与运动轨迹。</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>

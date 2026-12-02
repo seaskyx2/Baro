@@ -2,6 +2,24 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **macOS Hardware & Power Readouts**:
+  - Added read-only USB / Thunderbolt link negotiation speed detection (`IOUSBHostDevice` / `IOThunderboltSwitch` with slow USB 2.0 cable highlighting), online display summary (resolution, HiDPI, ProMotion FPS, EDR), audio output sample rate, and silent Mic/Cam in-use indicators (`HardwareMediaCollector` & `HardwareStatusStripView`).
+  - Added USB-C PD adapter voltage & current decoding (`AdapterVoltage` / `Current`) to `BatteryPowerCardView` and snapshot exports.
+- **iOS / iPadOS Hardware & Sensor Enhancements**:
+  - Upgraded Sensor Cockpit into a fixed-height 3-mode precision instrument (`Level` / `3-Axis Seismometer` with Peak G reset / zero-location `Magnetic Compass` with calibration pill).
+  - Added same-permission daily steps & floors climbed readouts (`CMPedometer`, only queried when barometer is authorized & running) plus a half-sheet Network & Physical Interface detail drawer (`utun` count, MTU, per-interface 64-bit accumulated session bytes).
+  - Added on-demand window FPS probe (`MobileDisplayFPSProbe`), audio channels/I/O latency, hardware decode pills (`AV1` / `HEVC` / `ProRes`), static biometry capability inference, and connected HID/game-controller battery indicators.
+- **Swiss Grid & Equal-Height UI Redesign**:
+  - Introduced `BaroEqualHeightTwoColumnRow`, `BaroLayout`, `BaroMobileLayout`, unified 13pt/14pt icon slots, four-track equalized 2×2 bento cards, custom liquid-glass segmented controls, and widened macOS dashboard (`388pt`) with multi-screen scroll sync.
+
+### Fixed (Multi-Perspective Code & Security Audit Hardening)
+- Separated modern `IOUSBHost` `USBSpeed` (`kIOUSBHostConnectionSpeed*`) and legacy `Device Speed` (`kUSBDeviceSpeed*`) enum mappings to eliminate false USB 2.0 / 3.2 speed reporting.
+- Fixed full-duplex CoreAudio devices false-triggering mic occupancy during playback-only sessions via `kAudioObjectPropertyScopeInput` + `kAudioStreamPropertyIsActive`, bounded CoreAudio/CMIO buffer lengths cleanly, and removed fabricated `48.0 kHz` / `@0Hz` defaults.
+- Replaced `LocalAuthentication` runtime checks with static `DeviceSpecReader.inferBiometryKind` (zero `ITMS-90683` App Store risk), synchronized `NSMotionUsageDescription` disclosure, guarded `CADisplayLink` lifecycle with `scenePhase` & `deinit`, and fixed macOS `NSHostingController.sizingOptions` (`.intrinsicContentSize`) plus IMU peak-reset generation races.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added

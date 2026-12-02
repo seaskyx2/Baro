@@ -73,6 +73,7 @@ public final class CollectorEngine: @unchecked Sendable {
     public let thermalFan = ThermalFanCollector()
     public let sleepAssertion = SleepAssertionCollector()
     public let processAggregator = ProcessAggregatorCollector()
+    public let hardwareMedia = HardwareMediaCollector()
 
     private let throttleLock = NSLock()
     private var lastDiskSampleAt: Date?
@@ -83,6 +84,8 @@ public final class CollectorEngine: @unchecked Sendable {
     private var cachedBatterySnapshot: BatteryPowerSnapshot = .empty
     private var lastSleepSampleAt: Date?
     private var cachedSleepBlockers: [SleepBlocker] = []
+    private var lastHardwareMediaSampleAt: Date?
+    private var cachedHardwareMedia: HardwareMediaStatusSnapshot = .empty
     private var lastProcessSampleAt: Date?
     private var cachedTopCPU: [AggregatedAppUsage] = []
     private var cachedTopMemory: [AggregatedAppUsage] = []
@@ -102,6 +105,7 @@ public final class CollectorEngine: @unchecked Sendable {
         lastColdVolumeSampleAt = nil
         lastBatterySampleAt = nil
         lastSleepSampleAt = nil
+        lastHardwareMediaSampleAt = nil
         lastProcessSampleAt = nil
         processSampleCountInHot = 0
         throttleLock.unlock()
@@ -174,6 +178,7 @@ public final class CollectorEngine: @unchecked Sendable {
         includeSiliconPower: Bool = true,
         includeThermal: Bool = true,
         includeProcesses: Bool = true,
+        includeHardwareMedia: Bool = true,
         bypassThrottle: Bool = false
     ) -> SystemSnapshot {
         let cpuSnap = includeCPU ? cpu.sample() : .empty
@@ -186,6 +191,9 @@ public final class CollectorEngine: @unchecked Sendable {
             : .empty
         let thermalSnap = includeThermal ? thermalFan.sample() : .empty
         let sleepBlockers = bypassThrottle ? sleepAssertion.sample() : cachedOrFreshSleepBlockers(minInterval: 6.0)
+        let hwMediaSnap = includeHardwareMedia
+            ? (bypassThrottle ? hardwareMedia.sample() : cachedOrFreshHardwareMedia(minInterval: 4.0))
+            : .empty
         let procs = includeProcesses
             ? (bypassThrottle ? processAggregator.sample(limit: 5) : cachedOrFreshProcesses(minInterval: 3.0))
             : (topCPU: [], topMemory: [])
@@ -202,7 +210,8 @@ public final class CollectorEngine: @unchecked Sendable {
             thermalFan: thermalSnap,
             sleepBlockers: sleepBlockers,
             topCPUApps: procs.topCPU,
-            topMemoryApps: procs.topMemory
+            topMemoryApps: procs.topMemory,
+            hardwareMedia: hwMediaSnap
         )
     }
 
@@ -302,6 +311,24 @@ public final class CollectorEngine: @unchecked Sendable {
         throttleLock.lock()
         lastSleepSampleAt = now
         cachedSleepBlockers = fresh
+        throttleLock.unlock()
+        return fresh
+    }
+
+    private func cachedOrFreshHardwareMedia(minInterval: TimeInterval) -> HardwareMediaStatusSnapshot {
+        let now = Date()
+        throttleLock.lock()
+        let last = lastHardwareMediaSampleAt
+        let cached = cachedHardwareMedia
+        throttleLock.unlock()
+
+        if let last, now.timeIntervalSince(last) < minInterval {
+            return cached
+        }
+        let fresh = hardwareMedia.sample()
+        throttleLock.lock()
+        lastHardwareMediaSampleAt = now
+        cachedHardwareMedia = fresh
         throttleLock.unlock()
         return fresh
     }

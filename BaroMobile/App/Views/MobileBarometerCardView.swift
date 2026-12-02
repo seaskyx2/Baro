@@ -12,28 +12,35 @@ public struct MobileBarometerCardView: View {
 
     @Environment(\.openURL) private var openURL
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(MobileL10n.t("气压晴雨表", "Barometer", lang: lang), systemImage: "barometer")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+    public init(
+        barometer: MobileBarometerSnapshot,
+        pressureHistory: [Double],
+        isEnabledInSettings: Bool,
+        lang: MobileResolvedLanguage,
+        onEnable: @escaping () -> Void,
+        onDisable: @escaping () -> Void,
+        onResetAltitude: @escaping () -> Void
+    ) {
+        self.barometer = barometer
+        self.pressureHistory = pressureHistory
+        self.isEnabledInSettings = isEnabledInSettings
+        self.lang = lang
+        self.onEnable = onEnable
+        self.onDisable = onDisable
+        self.onResetAltitude = onResetAltitude
+    }
 
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            BaroMobileCardHeader(icon: "barometer", title: MobileL10n.t("气压晴雨表", "Barometer", lang: lang)) {
                 if let hpa = barometer.pressureHPa, barometer.isRunning {
-                    Text(weatherStatusText(hPa: hpa))
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(weatherStatusColor(hPa: hpa))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(weatherStatusColor(hPa: hpa).opacity(0.13), in: Capsule())
+                    BaroMobilePill(
+                        weatherStatusText(hPa: hpa),
+                        foreground: weatherStatusColor(hPa: hpa),
+                        backgroundOpacity: 0.13
+                    )
                 } else {
-                    Text(MobileL10n.t("可选传感", "Optional", lang: lang))
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.primary.opacity(0.07), in: Capsule())
+                    BaroMobilePill(MobileL10n.t("可选传感", "Optional", lang: lang))
                 }
             }
 
@@ -59,11 +66,11 @@ public struct MobileBarometerCardView: View {
                     .controlSize(.small)
                 }
             } else if !isEnabledInSettings || !barometer.isRunning {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text(
                         MobileL10n.t(
-                            "调用 iPhone/iPad 内置物理气压计，实时监测大气压 (hPa) 与相对海拔爬升。为保持默认零弹窗，需手动点击启用。",
-                            "Reads the built-in barometer for real-time atmospheric pressure (hPa) and relative altitude. Disabled by default to avoid unsolicited prompts.",
+                            "调用内置物理气压计并联动运动协处理器，本机只读监测大气压 (hPa)、相对海拔与今日步数/爬升楼层。默认零弹窗，需手动点击启用。",
+                            "Reads the built-in barometer & motion coprocessor locally for atmospheric pressure (hPa), relative altitude, today's steps and floors. Disabled by default.",
                             lang: lang
                         )
                     )
@@ -88,24 +95,28 @@ public struct MobileBarometerCardView: View {
     }
 
     private var runningContent: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .firstTextBaseline) {
-                if let hpa = barometer.pressureHPa {
-                    Text(String(format: "%.1f", hpa))
-                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
-                    Text("hPa")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("--.- hPa")
-                        .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if let hpa = barometer.pressureHPa {
+                        Text(String(format: "%.1f", hpa))
+                            .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
+                        Text("hPa")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("--.- hPa")
+                            .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Button(action: onDisable) {
-                    Image(systemName: "pause.circle")
-                        .font(.system(size: 15))
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .background(Color.primary.opacity(0.07), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(MobileL10n.t("暂停气压计", "Pause Barometer", lang: lang))
@@ -120,7 +131,7 @@ public struct MobileBarometerCardView: View {
             )
             .frame(height: 36)
 
-            HStack {
+            HStack(alignment: .center) {
                 Text(
                     String(
                         format: MobileL10n.t("相对海拔: %+.1f m", "Rel. Altitude: %+.1f m", lang: lang),
@@ -132,10 +143,43 @@ public struct MobileBarometerCardView: View {
 
                 Spacer()
 
-                Button(MobileL10n.t("归零", "Zero", lang: lang), action: onResetAltitude)
-                    .font(.system(size: 11, weight: .semibold))
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                Button(action: onResetAltitude) {
+                    BaroMobilePill(MobileL10n.t("归零", "Zero", lang: lang), foreground: .primary, backgroundOpacity: 0.08)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if barometer.todaySteps != nil || barometer.todayFloorsAscended != nil {
+                Divider().opacity(0.25)
+                HStack(spacing: 10) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "figure.walk")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: BaroMobileLayout.iconSlotWidth, alignment: .center)
+                        Text(barometer.todaySteps.map { MobileL10n.t("今日 \($0) 步", "\($0) Steps", lang: lang) } ?? "--")
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(width: 0.6, height: 14)
+
+                    HStack(spacing: 5) {
+                        Image(systemName: "stairs")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(BaroMobilePalette.barometerSeaBlue)
+                            .frame(width: BaroMobileLayout.iconSlotWidth, alignment: .center)
+                        Text(barometer.todayFloorsAscended.map { MobileL10n.t("爬升 \($0) 层", "\($0) Floors", lang: lang) } ?? "--")
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(BaroMobilePalette.barometerSeaBlue)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
         }
     }

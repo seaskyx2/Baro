@@ -80,6 +80,17 @@ struct BaroMain {
         let tempSummary = snap.thermalFan.primaryTemperature.map { String(format: "%.1f°C", $0) } ?? "N/A"
         let fanSummary = snap.thermalFan.fans.map { "Fan#\($0.id): \($0.currentRPM) RPM (\($0.minRPM)-\($0.maxRPM))" }.joined(separator: ", ")
         print("Thermal    : Primary \(tempSummary) | Sensors=\(snap.thermalFan.sensors.count) | Fans: \(fanSummary.isEmpty ? "None" : fanSummary)")
+        let hw = snap.hardwareMedia
+        let dispText = hw.displays.map { "\($0.name) \($0.pixelWidth)x\($0.pixelHeight)@\($0.refreshRateHz > 0 ? String(format: "%.0fHz", $0.refreshRateHz) : "ProMotion")\($0.isHiDPI ? " HiDPI" : "")" }.joined(separator: ", ")
+        print("Display    : \(dispText.isEmpty ? "None" : dispText)")
+        print("Audio/Cam  : \(hw.audioOutputName) @ \(String(format: "%.1f kHz", hw.audioSampleRateHz / 1000.0)) | MicActive=\(hw.isMicrophoneInUse) | CamActive=\(hw.isCameraInUse)")
+        let usbText = hw.usbDevices.map { "\($0.name) [\($0.speedLabel)]" }.joined(separator: ", ")
+        print("USB/TB     : \(usbText.isEmpty ? "None" : usbText)")
+        if let watts = snap.batteryPower.adapterWatts {
+            let vText = snap.batteryPower.adapterVoltageVolts.map { String(format: "%.0fV", $0) } ?? "--"
+            let aText = snap.batteryPower.adapterCurrentAmps.map { String(format: "%.1fA", $0) } ?? "--"
+            print("Adapter PD : \(watts)W (\(vText) · \(aText))")
+        }
         print("--------------------------------------------------")
         print("Top CPU Apps:")
         for app in snap.topCPUApps {

@@ -24,6 +24,7 @@ public final class MobileNetworkCollector: @unchecked Sendable {
     private var previousSample: (totals: [String: InterfaceTotals], uptime: TimeInterval)?
     private var sessionDownloadBytes: UInt64 = 0
     private var sessionUploadBytes: UInt64 = 0
+    private var interfaceSessionTotals: [String: (inBytes: UInt64, outBytes: UInt64)] = [:]
     private var pathState = PathSnapshotState()
     private let pathMonitor: NWPathMonitor?
 
@@ -81,24 +82,41 @@ public final class MobileNetworkCollector: @unchecked Sendable {
         previousTotals: [String: InterfaceTotals],
         elapsedSeconds: TimeInterval
     ) -> (deltaIn: UInt64, deltaOut: UInt64) {
+        let perInterface = computePerInterfaceSafeDeltas(
+            currentTotals: currentTotals,
+            previousTotals: previousTotals,
+            elapsedSeconds: elapsedSeconds
+        )
         var totalIn: UInt64 = 0
         var totalOut: UInt64 = 0
-        // 按移动链路合理峰值（500 MB/s）结合 32 位半幅硬顶（1.5 GB）防止驱动清零重置在长间隔（>=2s）下逃逸
-        let rateCap = UInt64(max(0.5, elapsedSeconds) * 500_000_000.0)
-        let maxReasonableDelta = min(rateCap, 1_500_000_000)
+        for (_, d) in perInterface {
+            totalIn += d.deltaIn
+            totalOut += d.deltaOut
+        }
+        return (totalIn, totalOut)
+    }
+
+    public static func computePerInterfaceSafeDeltas(
+        currentTotals: [String: InterfaceTotals],
+        previousTotals: [String: InterfaceTotals],
+        elapsedSeconds: TimeInterval
+    ) -> [String: (deltaIn: UInt64, deltaOut: UInt64)] {
+        var result: [String: (deltaIn: UInt64, deltaOut: UInt64)] = [:]
+        // 先在 Double 域有限值校验并限幅，避免 elapsedSeconds 为 .infinity 或极大值时 UInt64(...) trap
+        let clampedElapsed = elapsedSeconds.isFinite ? min(3.0, max(0.5, elapsedSeconds)) : 3.0
+        let maxReasonableDelta = min(UInt64(clampedElapsed * 500_000_000.0), 1_500_000_000)
 
         for (iface, curr) in currentTotals {
             guard let old = previousTotals[iface] else { continue }
             let dIn = UInt64(curr.inBytes &- old.inBytes)
             let dOut = UInt64(curr.outBytes &- old.outBytes)
-            if dIn <= maxReasonableDelta {
-                totalIn += dIn
-            }
-            if dOut <= maxReasonableDelta {
-                totalOut += dOut
+            let safeIn = dIn <= maxReasonableDelta ? dIn : 0
+            let safeOut = dOut <= maxReasonableDelta ? dOut : 0
+            if safeIn > 0 || safeOut > 0 {
+                result[iface] = (safeIn, safeOut)
             }
         }
-        return (totalIn, totalOut)
+        return result
     }
 
     public func sample(cellularRadioTech: String? = nil) -> MobileNetworkSnapshot {
@@ -114,15 +132,25 @@ public final class MobileNetworkCollector: @unchecked Sendable {
         if let prev = previousSample {
             let dt = nowUptime - prev.uptime
             if dt > 0.05 && dt < 30.0 {
-                let delta = Self.computeSafeTrafficDelta(
+                let perIface = Self.computePerInterfaceSafeDeltas(
                     currentTotals: info.totals,
                     previousTotals: prev.totals,
                     elapsedSeconds: dt
                 )
-                sessionDownloadBytes += delta.deltaIn
-                sessionUploadBytes += delta.deltaOut
-                downloadSpeed = Double(delta.deltaIn) / dt
-                uploadSpeed = Double(delta.deltaOut) / dt
+                var sumIn: UInt64 = 0
+                var sumOut: UInt64 = 0
+                for (iface, d) in perIface {
+                    sumIn += d.deltaIn
+                    sumOut += d.deltaOut
+                    var existing = interfaceSessionTotals[iface] ?? (0, 0)
+                    existing.inBytes += d.deltaIn
+                    existing.outBytes += d.deltaOut
+                    interfaceSessionTotals[iface] = existing
+                }
+                sessionDownloadBytes += sumIn
+                sessionUploadBytes += sumOut
+                downloadSpeed = Double(sumIn) / dt
+                uploadSpeed = Double(sumOut) / dt
             }
         }
 
@@ -160,6 +188,18 @@ public final class MobileNetworkCollector: @unchecked Sendable {
             resolvedType = .disconnected
         }
 
+        let details: [MobileNetworkInterfaceDetail] = info.order.map { iface in
+            let acc = interfaceSessionTotals[iface] ?? (0, 0)
+            return MobileNetworkInterfaceDetail(
+                name: iface,
+                ipv4: info.ipv4Map[iface],
+                hasIPv6: info.ipv6Interfaces.contains(iface),
+                mtu: info.mtuMap[iface] ?? 0,
+                inBytes: acc.inBytes,
+                outBytes: acc.outBytes
+            )
+        }
+
         return MobileNetworkSnapshot(
             downloadBytesPerSec: downloadSpeed,
             uploadBytesPerSec: uploadSpeed,
@@ -172,27 +212,34 @@ public final class MobileNetworkCollector: @unchecked Sendable {
             isExpensive: pathState.isExpensive,
             cellularRadioTech: cellularRadioTech,
             isVPNActive: info.isVPNActive,
-            hasIPv6: info.hasIPv6
+            hasIPv6: info.hasIPv6,
+            activeVPNTunnelCount: info.vpnInterfaces.count,
+            primaryInterfaceMTU: info.mtuMap[primaryInterface] ?? 0,
+            interfaceDetails: details
         )
     }
 
     private func readInterfaceTotalsAndIPv4() -> (
         totals: [String: InterfaceTotals],
+        mtuMap: [String: Int],
         ipv4Map: [String: String],
         ipv6Interfaces: Set<String>,
+        vpnInterfaces: Set<String>,
         order: [String],
         isVPNActive: Bool,
         hasIPv6: Bool
     ) {
         var ifap: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifap) == 0, let firstAddr = ifap else {
-            return ([:], [:], [], [], false, false)
+            return ([:], [:], [:], [], [], [], false, false)
         }
         defer { freeifaddrs(firstAddr) }
 
         var totals: [String: InterfaceTotals] = [:]
+        var mtuMap: [String: Int] = [:]
         var ipv4Map: [String: String] = [:]
         var ipv6Interfaces: Set<String> = []
+        var vpnInterfaces: Set<String> = []
         var interfaceOrder: [String] = []
         var isVPNActive = false
         var hasIPv6 = false
@@ -210,11 +257,12 @@ public final class MobileNetworkCollector: @unchecked Sendable {
 
                 if Self.isPhysicalInterface(name) {
                     if family == AF_LINK, let dataPtr = current.pointee.ifa_data {
-                        let ifData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
+                        let ifData = UnsafeRawPointer(dataPtr).loadUnaligned(as: if_data.self)
                         totals[name] = InterfaceTotals(
                             inBytes: UInt32(truncatingIfNeeded: ifData.ifi_ibytes),
                             outBytes: UInt32(truncatingIfNeeded: ifData.ifi_obytes)
                         )
+                        mtuMap[name] = Int(ifData.ifi_mtu)
                         if !interfaceOrder.contains(name) {
                             interfaceOrder.append(name)
                         }
@@ -227,15 +275,17 @@ public final class MobileNetworkCollector: @unchecked Sendable {
                 } else if Self.isVPNInterface(name) {
                     if family == AF_INET, let ip = numericAddress(addr), !ip.hasPrefix("169.254.") {
                         isVPNActive = true
+                        vpnInterfaces.insert(name)
                     } else if family == AF_INET6, let ip6 = numericAddress(addr), !ip6.hasPrefix("fe80:") {
                         isVPNActive = true
+                        vpnInterfaces.insert(name)
                     }
                 }
             }
             ptr = current.pointee.ifa_next
         }
 
-        return (totals, ipv4Map, ipv6Interfaces, interfaceOrder, isVPNActive, hasIPv6)
+        return (totals, mtuMap, ipv4Map, ipv6Interfaces, vpnInterfaces, interfaceOrder, isVPNActive, hasIPv6)
     }
 
     private func numericAddress(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {

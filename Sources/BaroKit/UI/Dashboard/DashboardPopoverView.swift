@@ -25,6 +25,7 @@ public struct DashboardPopoverView: View {
 
     @ObservedObject public var coordinator: SamplingCoordinator
     @ObservedObject public var settings: BaroSettings
+    @ObservedObject public var panelLayoutState: BaroPanelLayoutState
     public let onOpenSettings: () -> Void
     public let onLayoutChanged: () -> Void
 
@@ -32,17 +33,21 @@ public struct DashboardPopoverView: View {
     @State private var expandedMemory = false
     @State private var expandedPower = false
     @State private var expandedDisk = false
+    @State private var expandedBattery = false
+    @State private var expandedHardwareStrip = false
     @State private var copiedSnapshot = false
     @State private var naturalContentHeight: CGFloat = 420
 
     public init(
         coordinator: SamplingCoordinator,
         settings: BaroSettings,
+        panelLayoutState: BaroPanelLayoutState = BaroPanelLayoutState(),
         onOpenSettings: @escaping () -> Void,
         onLayoutChanged: @escaping () -> Void
     ) {
         self.coordinator = coordinator
         self.settings = settings
+        self.panelLayoutState = panelLayoutState
         self.onOpenSettings = onOpenSettings
         self.onLayoutChanged = onLayoutChanged
     }
@@ -53,7 +58,7 @@ public struct DashboardPopoverView: View {
                 dashboardBody(lang: settings.resolvedLanguage)
             } else {
                 Color.clear
-                    .frame(width: 364, height: 10)
+                    .frame(width: BaroLayout.panelWidth, height: 10)
             }
         }
     }
@@ -70,51 +75,70 @@ public struct DashboardPopoverView: View {
     }
 
     private var maxPanelContentHeight: CGFloat {
-        max(260, (NSScreen.main?.visibleFrame.height ?? 900) - 36)
+        max(260, panelLayoutState.maxContentHeight)
     }
 
     private func dashboardBody(lang: ResolvedLanguage) -> some View {
         let cards = activeCards
 
-        return Group {
-            if naturalContentHeight > maxPanelContentHeight {
-                ScrollView(.vertical, showsIndicators: false) {
-                    dashboardContentStack(cards: cards, lang: lang)
-                }
-                .frame(width: 364, height: maxPanelContentHeight)
-            } else {
-                dashboardContentStack(cards: cards, lang: lang)
-            }
+        return ScrollView(.vertical, showsIndicators: false) {
+            dashboardContentStack(cards: cards, lang: lang)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: BaroLayout.panelWidth, height: min(naturalContentHeight, maxPanelContentHeight))
         .baroLiquidGlass(cornerRadius: 22)
         .onChange(of: expandedCPU) { _, _ in onLayoutChanged() }
         .onChange(of: expandedMemory) { _, _ in onLayoutChanged() }
         .onChange(of: expandedPower) { _, _ in onLayoutChanged() }
         .onChange(of: expandedDisk) { _, _ in onLayoutChanged() }
+        .onChange(of: expandedBattery) { _, _ in onLayoutChanged() }
+        .onChange(of: expandedHardwareStrip) { _, _ in onLayoutChanged() }
         .onChange(of: cards.map(\.id)) { _, _ in onLayoutChanged() }
+        .onChange(of: coordinator.snapshot.hardwareMedia.usbDevices.isEmpty) { _, isEmpty in
+            if isEmpty && expandedBattery {
+                expandedBattery = false
+            }
+        }
     }
 
     private func dashboardContentStack(cards: [CardSlot], lang: ResolvedLanguage) -> some View {
         let rowCount = (cards.count + 1) / 2
 
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: BaroLayout.gridGap) {
             headerSection(lang: lang)
 
             ForEach(0..<rowCount, id: \.self) { rowIndex in
                 let firstIdx = rowIndex * 2
                 let secondIdx = firstIdx + 1
                 if secondIdx < cards.count {
-                    HStack(alignment: .top, spacing: 8) {
+                    let rowExpanded = isSlotExpanded(cards[firstIdx]) || isSlotExpanded(cards[secondIdx])
+                    BaroEqualHeightTwoColumnRow(
+                        spacing: BaroLayout.gridGap,
+                        equalizeHeights: !rowExpanded
+                    ) {
                         cardView(for: cards[firstIdx], lang: lang)
-                            .frame(maxWidth: .infinity, alignment: .top)
                         cardView(for: cards[secondIdx], lang: lang)
-                            .frame(maxWidth: .infinity, alignment: .top)
                     }
                 } else {
-                    // 奇数落单卡片自动铺满整行，杜绝右侧半边空白
+                    // 奇数落单卡片自动铺满整行，并锁定自然垂直高度防止异常拉伸或面板无法收缩
                     cardView(for: cards[firstIdx], lang: lang)
-                        .frame(maxWidth: .infinity, alignment: .top)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+
+            if settings.showHardwareStatusStrip {
+                HardwareStatusStripView(
+                    hardwareMedia: coordinator.snapshot.hardwareMedia,
+                    lang: lang,
+                    isExpanded: expandedHardwareStrip,
+                    onToggleExpand: {
+                        withAnimation(.snappy(duration: 0.22)) {
+                            expandedHardwareStrip.toggle()
+                        }
+                        onLayoutChanged()
+                    }
+                )
             }
 
             if settings.showTopAppsSection {
@@ -128,8 +152,8 @@ public struct DashboardPopoverView: View {
 
             footerSection(lang: lang)
         }
-        .padding(12)
-        .frame(width: 364)
+        .padding(BaroLayout.outerPadding)
+        .frame(width: BaroLayout.panelWidth)
         .onGeometryChange(for: CGFloat.self) { proxy in
             ceil(proxy.size.height)
         } action: { newHeight in
@@ -138,6 +162,17 @@ public struct DashboardPopoverView: View {
                 naturalContentHeight = newHeight
                 onLayoutChanged()
             }
+        }
+    }
+
+    private func isSlotExpanded(_ slot: CardSlot) -> Bool {
+        switch slot {
+        case .cpu: return expandedCPU
+        case .memory: return expandedMemory
+        case .powerGPU: return expandedPower
+        case .network: return false
+        case .disk: return expandedDisk
+        case .battery: return expandedBattery
         }
     }
 
@@ -208,24 +243,33 @@ public struct DashboardPopoverView: View {
             BatteryPowerCardView(
                 batteryPower: coordinator.snapshot.batteryPower,
                 sleepBlockers: coordinator.snapshot.sleepBlockers,
+                usbDevices: coordinator.snapshot.hardwareMedia.usbDevices,
                 previewLaptopMode: settings.previewLaptopBatteryOnDesktop,
-                lang: lang
+                lang: lang,
+                isExpanded: expandedBattery,
+                onToggleExpand: {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        expandedBattery.toggle()
+                    }
+                    onLayoutChanged()
+                }
             )
         }
     }
 
     private func headerSection(lang: ResolvedLanguage) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: "barometer")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(.secondary)
+                    .frame(width: BaroLayout.iconSlotWidth, alignment: .center)
 
                 Text("\(coordinator.hostInfo.chipName) (\(ByteFormatter.memorySize(coordinator.hostInfo.totalMemoryBytes)))")
                     .font(.system(size: 11.5, weight: .semibold))
                     .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Text("Up \(ByteFormatter.uptime(coordinator.snapshot.uptimeSeconds))")
                     .font(.system(size: 10, weight: .medium).monospacedDigit())
@@ -246,38 +290,40 @@ public struct DashboardPopoverView: View {
                     }
                 } label: {
                     Image(systemName: copiedSnapshot ? "checkmark.circle.fill" : "doc.on.doc")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(copiedSnapshot ? BaroPalette.batteryHealthy : .secondary)
                         .frame(width: 22, height: 22)
-                        .contentShape(Rectangle())
+                        .background(Color.primary.opacity(0.055), in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .help(BaroL10n.t("复制脱敏系统快照", "Copy Sanitized Snapshot", lang: lang))
 
                 Button(action: onOpenSettings) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                         .frame(width: 22, height: 22)
-                        .contentShape(Rectangle())
+                        .background(Color.primary.opacity(0.055), in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .help(BaroL10n.t("偏好设置", "Preferences", lang: lang))
             }
 
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Circle()
                     .fill(BaroPalette.healthColor(for: coordinator.healthSummary.level))
-                    .frame(width: 6.5, height: 6.5)
+                    .frame(width: 6, height: 6)
                 Text(coordinator.healthSummary.message)
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.primary.opacity(0.88))
                     .lineLimit(1)
                 Spacer()
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4.5)
-            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Color.primary.opacity(0.048), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
     }
 
@@ -291,6 +337,6 @@ public struct DashboardPopoverView: View {
                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 4)
     }
 }

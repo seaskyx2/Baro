@@ -2,6 +2,57 @@ import Foundation
 
 // MARK: - Device Spec
 
+public enum MobileBiometryKind: String, Sendable, Equatable {
+    case none
+    case touchID
+    case faceID
+    case opticID
+}
+
+public struct MobileCodecSupport: Sendable, Equatable {
+    public var av1: Bool
+    public var hevc: Bool
+    public var proRes: Bool
+
+    public static let empty = MobileCodecSupport(av1: false, hevc: false, proRes: false)
+
+    public init(av1: Bool, hevc: Bool, proRes: Bool) {
+        self.av1 = av1
+        self.hevc = hevc
+        self.proRes = proRes
+    }
+}
+
+public struct MobileGameControllerInfo: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let batteryPercent: Int?
+
+    public init(id: String, name: String, batteryPercent: Int?) {
+        self.id = id
+        self.name = name
+        self.batteryPercent = batteryPercent
+    }
+}
+
+public struct MobileConnectedPeripheralsSnapshot: Sendable, Equatable {
+    public var hasKeyboard: Bool
+    public var hasMouse: Bool
+    public var controllers: [MobileGameControllerInfo]
+
+    public static let empty = MobileConnectedPeripheralsSnapshot(
+        hasKeyboard: false,
+        hasMouse: false,
+        controllers: []
+    )
+
+    public init(hasKeyboard: Bool, hasMouse: Bool, controllers: [MobileGameControllerInfo]) {
+        self.hasKeyboard = hasKeyboard
+        self.hasMouse = hasMouse
+        self.controllers = controllers
+    }
+}
+
 public struct MobileDeviceSpec: Sendable, Equatable {
     public let machineIdentifier: String
     public let deviceModelName: String
@@ -18,6 +69,7 @@ public struct MobileDeviceSpec: Sendable, Equatable {
     public var maxRefreshRateHz: Int
     public var screenResolutionText: String
     public let isSimulator: Bool
+    public var biometryKind: MobileBiometryKind
 
     public static let placeholder = MobileDeviceSpec(
         machineIdentifier: "iPhone",
@@ -34,7 +86,8 @@ public struct MobileDeviceSpec: Sendable, Equatable {
         totalCoreCount: 6,
         maxRefreshRateHz: 60,
         screenResolutionText: "--",
-        isSimulator: false
+        isSimulator: false,
+        biometryKind: .none
     )
 
     public init(
@@ -52,7 +105,8 @@ public struct MobileDeviceSpec: Sendable, Equatable {
         totalCoreCount: Int,
         maxRefreshRateHz: Int = 60,
         screenResolutionText: String = "--",
-        isSimulator: Bool = false
+        isSimulator: Bool = false,
+        biometryKind: MobileBiometryKind = .none
     ) {
         self.machineIdentifier = machineIdentifier
         self.deviceModelName = deviceModelName
@@ -69,6 +123,7 @@ public struct MobileDeviceSpec: Sendable, Equatable {
         self.maxRefreshRateHz = maxRefreshRateHz
         self.screenResolutionText = screenResolutionText
         self.isSimulator = isSimulator
+        self.biometryKind = biometryKind
     }
 }
 
@@ -211,6 +266,32 @@ public enum MobileNetworkType: String, Sendable, Equatable {
     case disconnected
 }
 
+public struct MobileNetworkInterfaceDetail: Sendable, Equatable, Identifiable {
+    public var id: String { name }
+    public let name: String
+    public let ipv4: String?
+    public let hasIPv6: Bool
+    public let mtu: Int
+    public let inBytes: UInt64
+    public let outBytes: UInt64
+
+    public init(
+        name: String,
+        ipv4: String?,
+        hasIPv6: Bool,
+        mtu: Int,
+        inBytes: UInt64,
+        outBytes: UInt64
+    ) {
+        self.name = name
+        self.ipv4 = ipv4
+        self.hasIPv6 = hasIPv6
+        self.mtu = mtu
+        self.inBytes = inBytes
+        self.outBytes = outBytes
+    }
+}
+
 public struct MobileNetworkSnapshot: Sendable, Equatable {
     public var downloadBytesPerSec: Double
     public var uploadBytesPerSec: Double
@@ -224,6 +305,9 @@ public struct MobileNetworkSnapshot: Sendable, Equatable {
     public var cellularRadioTech: String?
     public var isVPNActive: Bool
     public var hasIPv6: Bool
+    public var activeVPNTunnelCount: Int
+    public var primaryInterfaceMTU: Int
+    public var interfaceDetails: [MobileNetworkInterfaceDetail]
 
     public var isConnected: Bool {
         connectionType != .disconnected
@@ -241,7 +325,10 @@ public struct MobileNetworkSnapshot: Sendable, Equatable {
         isExpensive: false,
         cellularRadioTech: nil,
         isVPNActive: false,
-        hasIPv6: false
+        hasIPv6: false,
+        activeVPNTunnelCount: 0,
+        primaryInterfaceMTU: 0,
+        interfaceDetails: []
     )
 
     public init(
@@ -256,7 +343,10 @@ public struct MobileNetworkSnapshot: Sendable, Equatable {
         isExpensive: Bool = false,
         cellularRadioTech: String? = nil,
         isVPNActive: Bool = false,
-        hasIPv6: Bool = false
+        hasIPv6: Bool = false,
+        activeVPNTunnelCount: Int = 0,
+        primaryInterfaceMTU: Int = 0,
+        interfaceDetails: [MobileNetworkInterfaceDetail] = []
     ) {
         self.downloadBytesPerSec = downloadBytesPerSec
         self.uploadBytesPerSec = uploadBytesPerSec
@@ -270,6 +360,9 @@ public struct MobileNetworkSnapshot: Sendable, Equatable {
         self.cellularRadioTech = cellularRadioTech
         self.isVPNActive = isVPNActive
         self.hasIPv6 = hasIPv6
+        self.activeVPNTunnelCount = activeVPNTunnelCount
+        self.primaryInterfaceMTU = primaryInterfaceMTU
+        self.interfaceDetails = interfaceDetails
     }
 }
 
@@ -377,6 +470,13 @@ public struct MobileBatteryThermalSnapshot: Sendable, Equatable {
 
 // MARK: - Motion, Barometer, Media & Display
 
+public enum MobileMagneticAccuracy: Int, Sendable, Equatable {
+    case uncalibrated = -1
+    case low = 0
+    case medium = 1
+    case high = 2
+}
+
 public struct MobileMotionSensorSnapshot: Sendable, Equatable {
     public var isAvailable: Bool
     public var isHardwareAvailable: Bool
@@ -384,6 +484,12 @@ public struct MobileMotionSensorSnapshot: Sendable, Equatable {
     public var pitchDegrees: Double
     public var rollDegrees: Double
     public var vibrationG: Double
+    public var accelerationX: Double
+    public var accelerationY: Double
+    public var accelerationZ: Double
+    public var peakVibrationG: Double
+    public var magneticHeadingDegrees: Double?
+    public var magneticAccuracy: MobileMagneticAccuracy
 
     public static let empty = MobileMotionSensorSnapshot(
         isAvailable: false,
@@ -400,7 +506,13 @@ public struct MobileMotionSensorSnapshot: Sendable, Equatable {
         magneticFieldMicroTesla: Double,
         pitchDegrees: Double,
         rollDegrees: Double,
-        vibrationG: Double
+        vibrationG: Double,
+        accelerationX: Double = 0,
+        accelerationY: Double = 0,
+        accelerationZ: Double = 0,
+        peakVibrationG: Double = 0,
+        magneticHeadingDegrees: Double? = nil,
+        magneticAccuracy: MobileMagneticAccuracy = .uncalibrated
     ) {
         self.isAvailable = isAvailable
         self.isHardwareAvailable = isHardwareAvailable ?? isAvailable
@@ -408,6 +520,12 @@ public struct MobileMotionSensorSnapshot: Sendable, Equatable {
         self.pitchDegrees = pitchDegrees
         self.rollDegrees = rollDegrees
         self.vibrationG = vibrationG
+        self.accelerationX = accelerationX
+        self.accelerationY = accelerationY
+        self.accelerationZ = accelerationZ
+        self.peakVibrationG = peakVibrationG
+        self.magneticHeadingDegrees = magneticHeadingDegrees
+        self.magneticAccuracy = magneticAccuracy
     }
 }
 
@@ -425,13 +543,17 @@ public struct MobileBarometerSnapshot: Sendable, Equatable {
     public var isRunning: Bool
     public var pressureHPa: Double?
     public var relativeAltitudeMeters: Double
+    public var todaySteps: Int?
+    public var todayFloorsAscended: Int?
 
     public static let empty = MobileBarometerSnapshot(
         isAvailable: false,
         authState: .unavailable,
         isRunning: false,
         pressureHPa: nil,
-        relativeAltitudeMeters: 0
+        relativeAltitudeMeters: 0,
+        todaySteps: nil,
+        todayFloorsAscended: nil
     )
 
     public init(
@@ -439,13 +561,17 @@ public struct MobileBarometerSnapshot: Sendable, Equatable {
         authState: MobileBarometerAuthState,
         isRunning: Bool,
         pressureHPa: Double?,
-        relativeAltitudeMeters: Double
+        relativeAltitudeMeters: Double,
+        todaySteps: Int? = nil,
+        todayFloorsAscended: Int? = nil
     ) {
         self.isAvailable = isAvailable
         self.authState = authState
         self.isRunning = isRunning
         self.pressureHPa = pressureHPa
         self.relativeAltitudeMeters = relativeAltitudeMeters
+        self.todaySteps = todaySteps
+        self.todayFloorsAscended = todayFloorsAscended
     }
 }
 
@@ -459,6 +585,10 @@ public struct MobileMediaDisplaySnapshot: Sendable, Equatable {
     public var audioOutputPortType: String
     public var outputVolumePercent: Double
     public var audioSampleRateHz: Double
+    public var audioOutputChannels: Int
+    public var audioIOBufferDurationMs: Double
+    public var audioOutputLatencyMs: Double
+    public var codecSupport: MobileCodecSupport
 
     public static let empty = MobileMediaDisplaySnapshot(
         brightnessPercent: -1,
@@ -469,7 +599,11 @@ public struct MobileMediaDisplaySnapshot: Sendable, Equatable {
         audioOutputName: "--",
         audioOutputPortType: "",
         outputVolumePercent: 0,
-        audioSampleRateHz: 48_000
+        audioSampleRateHz: 48_000,
+        audioOutputChannels: 2,
+        audioIOBufferDurationMs: 0,
+        audioOutputLatencyMs: 0,
+        codecSupport: .empty
     )
 
     public init(
@@ -481,7 +615,11 @@ public struct MobileMediaDisplaySnapshot: Sendable, Equatable {
         audioOutputName: String,
         audioOutputPortType: String,
         outputVolumePercent: Double,
-        audioSampleRateHz: Double
+        audioSampleRateHz: Double,
+        audioOutputChannels: Int = 2,
+        audioIOBufferDurationMs: Double = 0,
+        audioOutputLatencyMs: Double = 0,
+        codecSupport: MobileCodecSupport = .empty
     ) {
         self.brightnessPercent = brightnessPercent
         self.maxRefreshRateHz = maxRefreshRateHz
@@ -492,6 +630,10 @@ public struct MobileMediaDisplaySnapshot: Sendable, Equatable {
         self.audioOutputPortType = audioOutputPortType
         self.outputVolumePercent = outputVolumePercent
         self.audioSampleRateHz = audioSampleRateHz
+        self.audioOutputChannels = audioOutputChannels
+        self.audioIOBufferDurationMs = audioIOBufferDurationMs
+        self.audioOutputLatencyMs = audioOutputLatencyMs
+        self.codecSupport = codecSupport
     }
 }
 
@@ -533,6 +675,7 @@ public struct MobileSystemSnapshot: Sendable, Equatable {
     public var motion: MobileMotionSensorSnapshot
     public var mediaDisplay: MobileMediaDisplaySnapshot
     public var barometer: MobileBarometerSnapshot
+    public var peripherals: MobileConnectedPeripheralsSnapshot
 
     public static let empty = MobileSystemSnapshot(
         timestamp: .distantPast,
@@ -544,7 +687,8 @@ public struct MobileSystemSnapshot: Sendable, Equatable {
         batteryThermal: .empty,
         motion: .empty,
         mediaDisplay: .empty,
-        barometer: .empty
+        barometer: .empty,
+        peripherals: .empty
     )
 
     public init(
@@ -557,7 +701,8 @@ public struct MobileSystemSnapshot: Sendable, Equatable {
         batteryThermal: MobileBatteryThermalSnapshot,
         motion: MobileMotionSensorSnapshot = .empty,
         mediaDisplay: MobileMediaDisplaySnapshot = .empty,
-        barometer: MobileBarometerSnapshot = .empty
+        barometer: MobileBarometerSnapshot = .empty,
+        peripherals: MobileConnectedPeripheralsSnapshot = .empty
     ) {
         self.timestamp = timestamp
         self.uptimeSeconds = uptimeSeconds
@@ -569,5 +714,6 @@ public struct MobileSystemSnapshot: Sendable, Equatable {
         self.motion = motion
         self.mediaDisplay = mediaDisplay
         self.barometer = barometer
+        self.peripherals = peripherals
     }
 }

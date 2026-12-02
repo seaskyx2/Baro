@@ -21,19 +21,11 @@ public struct NetworkCardView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(BaroL10n.t("网络吞吐", "Network", lang: lang), systemImage: "network")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(network.primaryInterface)
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.08), in: Capsule())
+            BaroCardHeader(icon: "network", title: BaroL10n.t("网络吞吐", "Network", lang: lang)) {
+                BaroMicroPill(network.primaryInterface)
             }
 
-            VStack(spacing: 4) {
+            VStack(spacing: 5) {
                 speedLine(
                     arrow: "↓",
                     speed: ByteFormatter.detailedRate(network.downloadBytesPerSec),
@@ -61,6 +53,7 @@ public struct NetworkCardView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bentoCard()
     }
 

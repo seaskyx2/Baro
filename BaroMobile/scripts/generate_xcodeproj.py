@@ -86,7 +86,11 @@ def main() -> None:
         "WidgetKit": "System/Library/Frameworks/WidgetKit.framework",
         "CoreMotion": "System/Library/Frameworks/CoreMotion.framework",
         "CoreTelephony": "System/Library/Frameworks/CoreTelephony.framework",
+        "CoreMedia": "System/Library/Frameworks/CoreMedia.framework",
         "AVFoundation": "System/Library/Frameworks/AVFoundation.framework",
+        "VideoToolbox": "System/Library/Frameworks/VideoToolbox.framework",
+        "GameController": "System/Library/Frameworks/GameController.framework",
+        "QuartzCore": "System/Library/Frameworks/QuartzCore.framework",
         "ActivityKit": "System/Library/Frameworks/ActivityKit.framework",
         "AppIntents": "System/Library/Frameworks/AppIntents.framework",
     }
@@ -101,7 +105,11 @@ def main() -> None:
             "WidgetKit",
             "CoreMotion",
             "CoreTelephony",
+            "CoreMedia",
             "AVFoundation",
+            "VideoToolbox",
+            "GameController",
+            "QuartzCore",
             "ActivityKit",
         )
     ]

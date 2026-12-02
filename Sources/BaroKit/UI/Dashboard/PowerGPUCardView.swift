@@ -27,14 +27,12 @@ public struct PowerGPUCardView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(BaroL10n.t("功耗 & GPU", "Power & GPU", lang: lang), systemImage: "bolt.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroCardHeader(icon: "bolt.fill", title: BaroL10n.t("功耗 & GPU", "Power & GPU", lang: lang)) {
                 Text(power.isAvailable ? String(format: "%.1f W", power.packageWatts) : (thermal.primaryTemperature.map { "\(Int($0.rounded()))°C" } ?? "--"))
                     .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             HStack(spacing: 6) {
@@ -46,6 +44,16 @@ public struct PowerGPUCardView: View {
                     miniMetric(title: "SoC", value: "\(Int(temp.rounded()))°C")
                 }
             }
+
+            SparklineView(
+                values: powerHistory,
+                lineColor: BaroPalette.power,
+                fixedMax: nil,
+                valueFormatter: { String(format: "%.1fW", $0) }
+            )
+            .frame(height: 20)
+
+            Spacer(minLength: 0)
 
             VStack(spacing: 3) {
                 if power.isAvailable {
@@ -93,20 +101,13 @@ public struct PowerGPUCardView: View {
                 }
             }
 
-            SparklineView(
-                values: powerHistory,
-                lineColor: BaroPalette.power,
-                fixedMax: nil,
-                valueFormatter: { String(format: "%.1fW", $0) }
-            )
-            .frame(height: 18)
-
             if isExpanded && (!thermal.sensors.isEmpty || !thermal.fans.isEmpty) {
                 Divider().opacity(0.35)
                 sensorDrawer
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpand)

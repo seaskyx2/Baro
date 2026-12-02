@@ -99,9 +99,18 @@ public final class BatteryPowerCollector: @unchecked Sendable {
         }
 
         var adapterWatts: Int?
-        if let adapter = props["AdapterDetails"] as? [String: Any],
-           let watts = (adapter["Watts"] as? NSNumber)?.intValue, watts > 0 {
-            adapterWatts = watts
+        var adapterVoltageVolts: Double?
+        var adapterCurrentAmps: Double?
+        if let adapter = props["AdapterDetails"] as? [String: Any] {
+            if let watts = (adapter["Watts"] as? NSNumber)?.intValue, watts > 0 {
+                adapterWatts = watts
+            }
+            if let rawV = (adapter["AdapterVoltage"] as? NSNumber)?.doubleValue, rawV > 0 {
+                adapterVoltageVolts = rawV >= 60.0 ? rawV / 1_000.0 : rawV
+            }
+            if let rawA = (adapter["Current"] as? NSNumber)?.doubleValue, rawA > 0 {
+                adapterCurrentAmps = rawA > 15.0 ? rawA / 1_000.0 : rawA
+            }
         }
 
         let sourceKind: PowerSourceKind = externalConnected ? .powerAdapter : .internalBattery
@@ -117,6 +126,8 @@ public final class BatteryPowerCollector: @unchecked Sendable {
             temperatureCelsius: tempC,
             timeRemainingMinutes: timeRemaining,
             adapterWatts: adapterWatts,
+            adapterVoltageVolts: adapterVoltageVolts,
+            adapterCurrentAmps: adapterCurrentAmps,
             powerSource: sourceKind,
             peripherals: peripherals
         )

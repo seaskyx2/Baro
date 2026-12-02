@@ -23,11 +23,7 @@ public struct MobileStorageCardView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(MobileL10n.t("本机存储", "Storage", lang: lang), systemImage: "internaldrive")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroMobileCardHeader(icon: "internaldrive", title: MobileL10n.t("本机存储", "Storage", lang: lang)) {
                 if storage.totalBytes > 0 {
                     Text(MobileL10n.t(
                         "余 \(MobileByteFormatter.storageSize(storage.importantAvailableBytes))",
@@ -69,26 +65,26 @@ public struct MobileStorageCardView: View {
 
             if isExpanded && storage.totalBytes > 0 {
                 Divider().opacity(0.35)
-                VStack(spacing: 5) {
-                    row(
-                        title: MobileL10n.t("重要用途可用（对齐系统设置）", "Important Available", lang: lang),
-                        value: MobileByteFormatter.storageSize(storage.importantAvailableBytes),
-                        color: accentColor
+                VStack(spacing: 6) {
+                    BaroMobileKeyValueRow(
+                        MobileL10n.t("重要用途可用（对齐系统设置）", "Important Available", lang: lang),
+                        MobileByteFormatter.storageSize(storage.importantAvailableBytes),
+                        valueColor: accentColor
                     )
-                    row(
-                        title: MobileL10n.t("立即可用空间", "Immediate Available", lang: lang),
-                        value: MobileByteFormatter.storageSize(storage.availableBytes)
+                    BaroMobileKeyValueRow(
+                        MobileL10n.t("立即可用空间", "Immediate Available", lang: lang),
+                        MobileByteFormatter.storageSize(storage.availableBytes)
                     )
                     if storage.purgeableBytes >= 50_000_000 {
-                        row(
-                            title: MobileL10n.t("系统可清理缓存估算", "Purgeable Cache", lang: lang),
-                            value: MobileByteFormatter.storageSize(storage.purgeableBytes),
-                            color: .secondary
+                        BaroMobileKeyValueRow(
+                            MobileL10n.t("系统可清理缓存估算", "Purgeable Cache", lang: lang),
+                            MobileByteFormatter.storageSize(storage.purgeableBytes),
+                            valueColor: .secondary
                         )
                     }
-                    row(
-                        title: MobileL10n.t("总容量", "Total Capacity", lang: lang),
-                        value: MobileByteFormatter.storageSize(storage.totalBytes)
+                    BaroMobileKeyValueRow(
+                        MobileL10n.t("总容量", "Total Capacity", lang: lang),
+                        MobileByteFormatter.storageSize(storage.totalBytes)
                     )
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -121,17 +117,5 @@ public struct MobileStorageCardView: View {
             return BaroMobilePalette.healthColor(for: .moderate)
         }
         return .primary
-    }
-
-    private func row(title: String, value: String, color: Color = .primary) -> some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
-                .foregroundStyle(color)
-        }
     }
 }

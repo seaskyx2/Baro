@@ -24,11 +24,7 @@ public struct DiskCardView: View {
         let extraCount = max(0, disk.volumes.count - 1)
 
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(BaroL10n.t("磁盘空间", "Disk Space", lang: lang), systemImage: "internaldrive")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroCardHeader(icon: "internaldrive", title: BaroL10n.t("磁盘空间", "Disk Space", lang: lang)) {
                 if let primary {
                     let headline = BaroL10n.t(
                         "余 \(ByteFormatter.diskSize(primary.availableBytes))",
@@ -36,9 +32,10 @@ public struct DiskCardView: View {
                         lang: lang
                     )
                     Text(headline)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(spaceAccentColor(for: primary, defaultPrimary: true))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 } else {
                     Text("--")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -56,7 +53,11 @@ public struct DiskCardView: View {
                 HStack(spacing: 4) {
                     Text(BaroL10n.t("已用 ", "Used ", lang: lang) + ByteFormatter.diskSize(primary.usedBytes))
                     Spacer()
-                    Text("\(ByteFormatter.diskSize(primary.totalBytes)) (\(Int(primary.usedPercent.rounded()))%)")
+                    if extraCount > 0 {
+                        BaroMicroPill(BaroL10n.t("+\(extraCount) 卷", "+\(extraCount) vol", lang: lang))
+                    } else {
+                        Text("\(ByteFormatter.diskSize(primary.totalBytes)) (\(Int(primary.usedPercent.rounded()))%)")
+                    }
                 }
                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -67,20 +68,17 @@ public struct DiskCardView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 4) {
                 Text(BaroL10n.t("读 ", "R ", lang: lang) + "\(ByteFormatter.compactRate(disk.readBytesPerSec))/s")
-                Spacer()
-                if extraCount > 0 {
-                    Text(BaroL10n.t("+\(extraCount) 卷", "+\(extraCount) vol", lang: lang))
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .padding(.horizontal, 4.5)
-                        .padding(.vertical, 1)
-                        .background(Color.primary.opacity(0.07), in: Capsule())
-                }
+                Spacer(minLength: 4)
                 Text(BaroL10n.t("写 ", "W ", lang: lang) + "\(ByteFormatter.compactRate(disk.writeBytesPerSec))/s")
             }
             .font(.system(size: 9.5, weight: .medium).monospacedDigit())
             .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
 
             if isExpanded && primary != nil {
                 Divider().opacity(0.35)
@@ -88,6 +86,7 @@ public struct DiskCardView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpand)

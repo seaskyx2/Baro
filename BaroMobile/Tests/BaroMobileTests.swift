@@ -153,10 +153,90 @@ final class BaroMobileTests: XCTestCase {
         XCTAssertTrue(abs(smoothed) > 175.0, "Smoothed roll should cross ±180° directly instead of sweeping through 0°, got \(smoothed)")
     }
 
+    func testExtendedHardwareSnapshotModelsAndExporter() {
+        let ifaceDetail = MobileNetworkInterfaceDetail(
+            name: "en0",
+            ipv4: "192.168.1.10",
+            hasIPv6: true,
+            mtu: 1500,
+            inBytes: 1_000_000,
+            outBytes: 250_000
+        )
+        var snap = MobileSystemSnapshot.empty
+        snap.network.isVPNActive = true
+        snap.network.activeVPNTunnelCount = 2
+        snap.network.primaryInterfaceMTU = 1500
+        snap.network.interfaceDetails = [ifaceDetail]
+        snap.motion = MobileMotionSensorSnapshot(
+            isAvailable: true,
+            isHardwareAvailable: true,
+            magneticFieldMicroTesla: 46.2,
+            pitchDegrees: 0.2,
+            rollDegrees: -0.3,
+            vibrationG: 0.015,
+            accelerationX: 0.01,
+            accelerationY: -0.01,
+            accelerationZ: 0.005,
+            peakVibrationG: 0.42,
+            magneticHeadingDegrees: 185.0,
+            magneticAccuracy: .high
+        )
+        snap.barometer = MobileBarometerSnapshot(
+            isAvailable: true,
+            authState: .authorized,
+            isRunning: true,
+            pressureHPa: 1015.2,
+            relativeAltitudeMeters: 3.2,
+            todaySteps: 6_540,
+            todayFloorsAscended: 8
+        )
+        snap.mediaDisplay.audioOutputChannels = 2
+        snap.mediaDisplay.audioOutputLatencyMs = 8.5
+        snap.mediaDisplay.codecSupport = MobileCodecSupport(av1: true, hevc: true, proRes: false)
+        snap.peripherals = MobileConnectedPeripheralsSnapshot(
+            hasKeyboard: true,
+            hasMouse: false,
+            controllers: [MobileGameControllerInfo(id: "c0", name: "Xbox Wireless", batteryPercent: 78)]
+        )
+
+        let text = MobileSnapshotExporter.formatPlainText(spec: .placeholder, snapshot: snap, health: .calm, lang: .zhHans)
+        XCTAssertTrue(text.contains("VPN×2"))
+        XCTAssertTrue(text.contains("MTU 1500"))
+        XCTAssertEqual(snap.motion.peakVibrationG, 0.42, accuracy: 0.001)
+        XCTAssertEqual(snap.barometer.todaySteps, 6_540)
+        XCTAssertEqual(snap.barometer.todayFloorsAscended, 8)
+        XCTAssertTrue(snap.mediaDisplay.codecSupport.av1)
+        XCTAssertEqual(snap.peripherals.controllers.first?.batteryPercent, 78)
+    }
+
     func testSettingsSanitizesInvalidDoubles() {
         XCTAssertEqual(MobileSettings.sanitizedDouble(.nan, default: 1.5, range: 0.8...15.0), 1.5)
         XCTAssertEqual(MobileSettings.sanitizedDouble(.infinity, default: 1.5, range: 0.8...15.0), 1.5)
         XCTAssertEqual(MobileSettings.sanitizedDouble(99.0, default: 1.5, range: 0.8...15.0), 15.0)
         XCTAssertEqual(BaroLiveDisplayMode.allCases.count, 2)
+
+        // 边界防护：极大/非有限 elapsedSeconds 不触发 UInt64 溢出崩溃
+        let infDelta = MobileNetworkCollector.computeSafeTrafficDelta(
+            currentTotals: ["en0": .init(inBytes: 2_000, outBytes: 1_000)],
+            previousTotals: ["en0": .init(inBytes: 500, outBytes: 200)],
+            elapsedSeconds: .infinity
+        )
+        XCTAssertEqual(infDelta.deltaIn, 1_500)
+        XCTAssertEqual(infDelta.deltaOut, 800)
+
+        // 接口级 32 位回绕 64 位安全增量
+        let perIface = MobileNetworkCollector.computePerInterfaceSafeDeltas(
+            currentTotals: ["en0": .init(inBytes: 500, outBytes: 200)],
+            previousTotals: ["en0": .init(inBytes: UInt32.max - 999, outBytes: 100)],
+            elapsedSeconds: 1.0
+        )
+        XCTAssertEqual(perIface["en0"]?.deltaIn, 1_500)
+        XCTAssertEqual(perIface["en0"]?.deltaOut, 100)
+
+        // 静态机型表推导生物识别（无 LocalAuthentication 框架）
+        XCTAssertEqual(DeviceSpecReader.inferBiometryKind(for: "iPhone12,8", modelName: "iPhone SE (2nd gen)"), .touchID)
+        XCTAssertEqual(DeviceSpecReader.inferBiometryKind(for: "iPhone17,1", modelName: "iPhone 16 Pro"), .faceID)
+        XCTAssertEqual(DeviceSpecReader.inferBiometryKind(for: "iPad16,3", modelName: "iPad Pro 11\" (M4)"), .faceID)
+        XCTAssertEqual(DeviceSpecReader.inferBiometryKind(for: "iPad15,3", modelName: "iPad Air 11\" (M3)"), .touchID)
     }
 }

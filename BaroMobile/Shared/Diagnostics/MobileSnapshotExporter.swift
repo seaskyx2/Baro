@@ -40,10 +40,14 @@ public enum MobileSnapshotExporter {
                 + MobileL10n.pressureDisplayName(snapshot.memory.pressure, lang: lang)
                 + ")"
         )
+        let vpnBadge: String? = snapshot.network.isVPNActive
+            ? (snapshot.network.activeVPNTunnelCount > 1 ? "VPN×\(snapshot.network.activeVPNTunnelCount)" : "VPN")
+            : nil
         let netExtras = [
             snapshot.network.cellularRadioTech,
-            snapshot.network.isVPNActive ? "VPN" : nil,
-            snapshot.network.hasIPv6 ? "IPv6" : nil
+            vpnBadge,
+            snapshot.network.hasIPv6 ? "IPv6" : nil,
+            snapshot.network.primaryInterfaceMTU > 0 ? "MTU \(snapshot.network.primaryInterfaceMTU)" : nil
         ].compactMap { $0 }.joined(separator: " ")
         let netExtraSuffix = netExtras.isEmpty ? "" : " (\(netExtras))"
         lines.append(

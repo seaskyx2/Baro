@@ -5,6 +5,7 @@ import Foundation
 public final class MobileMotionSensorCollector: @unchecked Sendable {
     private let motionManager = CMMotionManager()
     private let lock = NSLock()
+    private let controlQueue = DispatchQueue(label: "com.baro.mobile.motion.control")
     private let queue: OperationQueue = {
         let q = OperationQueue()
         q.name = "com.baro.mobile.motion"
@@ -15,16 +16,44 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
 
     private var latestSnapshot: MobileMotionSensorSnapshot = .empty
     private var rawMagneticMicroTesla: Double = 0
+    private var peakVibrationG: Double = 0
+    private var peakResetGeneration: UInt64 = 0
     private var smoothedPitch: Double?
     private var smoothedRoll: Double?
     private var isRunning = false
     private var isHighFrequency = false
-    private var liveUpdateHandler: (@Sendable (MobileMotionSensorSnapshot) -> Void)?
+    private var liveUpdateHandler: (@Sendable (MobileMotionSensorSnapshot, UInt64) -> Void)?
 
     public init() {}
 
     deinit {
-        stop()
+        let manager = motionManager
+        let opQueue = queue
+        controlQueue.async {
+            if manager.isDeviceMotionActive {
+                manager.stopDeviceMotionUpdates()
+            }
+            if manager.isMagnetometerActive {
+                manager.stopMagnetometerUpdates()
+            }
+            opQueue.cancelAllOperations()
+        }
+    }
+
+    public func resetPeakVibration() {
+        lock.lock()
+        peakVibrationG = 0
+        peakResetGeneration &+= 1
+        if latestSnapshot.isAvailable {
+            latestSnapshot.peakVibrationG = 0
+        }
+        lock.unlock()
+    }
+
+    public var currentPeakResetGeneration: UInt64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return peakResetGeneration
     }
 
     public var isHardwareAvailable: Bool {
@@ -56,25 +85,34 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
         return value
     }
 
-    public func setLiveUpdateHandler(_ handler: (@Sendable (MobileMotionSensorSnapshot) -> Void)?) {
+    public func setLiveUpdateHandler(_ handler: (@Sendable (MobileMotionSensorSnapshot, UInt64) -> Void)?) {
         lock.lock()
         liveUpdateHandler = handler
         lock.unlock()
     }
 
     public func setHighFrequency(_ enabled: Bool) {
-        lock.lock()
-        let changed = isHighFrequency != enabled
-        isHighFrequency = enabled
-        let running = isRunning
-        lock.unlock()
+        controlQueue.async { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let changed = self.isHighFrequency != enabled
+            self.isHighFrequency = enabled
+            let running = self.isRunning
+            self.lock.unlock()
 
-        if running && changed {
-            motionManager.deviceMotionUpdateInterval = enabled ? (1.0 / 30.0) : 0.25
+            if running && changed && self.motionManager.isDeviceMotionAvailable {
+                self.motionManager.deviceMotionUpdateInterval = enabled ? (1.0 / 30.0) : 0.25
+            }
         }
     }
 
     public func start(highFrequency: Bool? = nil) {
+        controlQueue.async { [weak self] in
+            self?.startSynchronized(highFrequency: highFrequency)
+        }
+    }
+
+    private func startSynchronized(highFrequency: Bool?) {
         lock.lock()
         if let highFrequency {
             isHighFrequency = highFrequency
@@ -111,10 +149,12 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                 guard let self, let motion else { return }
                 let mag = motion.magneticField.field
                 let calibratedMag = hypot(hypot(mag.x, mag.y), mag.z)
+                let accuracy = Self.mapMagneticAccuracy(motion.magneticField.accuracy)
                 let ua = motion.userAcceleration
                 let vibration = hypot(hypot(ua.x, ua.y), ua.z)
                 let rawPitch = motion.attitude.pitch * 180.0 / .pi
                 let rawRoll = motion.attitude.roll * 180.0 / .pi
+                let heading: Double? = motion.heading >= 0 ? motion.heading : nil
 
                 self.lock.lock()
                 guard self.isRunning else {
@@ -126,6 +166,9 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                 let rollDeg = Self.smoothAngleDegrees(previous: self.smoothedRoll, raw: rawRoll, alpha: alpha)
                 self.smoothedPitch = pitchDeg
                 self.smoothedRoll = rollDeg
+                if vibration > self.peakVibrationG {
+                    self.peakVibrationG = vibration
+                }
 
                 let effectiveMag = calibratedMag > 0.1 ? calibratedMag : self.rawMagneticMicroTesla
                 let snap = MobileMotionSensorSnapshot(
@@ -134,15 +177,22 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
                     magneticFieldMicroTesla: effectiveMag,
                     pitchDegrees: pitchDeg,
                     rollDegrees: rollDeg,
-                    vibrationG: vibration
+                    vibrationG: vibration,
+                    accelerationX: ua.x,
+                    accelerationY: ua.y,
+                    accelerationZ: ua.z,
+                    peakVibrationG: self.peakVibrationG,
+                    magneticHeadingDegrees: heading,
+                    magneticAccuracy: accuracy
                 )
                 self.latestSnapshot = snap
                 let callback = self.liveUpdateHandler
                 let emitLive = self.isHighFrequency
+                let generation = self.peakResetGeneration
                 self.lock.unlock()
 
                 if emitLive, let callback {
-                    callback(snap)
+                    callback(snap, generation)
                 }
             }
 
@@ -187,6 +237,12 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
     }
 
     public func stop() {
+        controlQueue.async { [weak self] in
+            self?.stopSynchronized()
+        }
+    }
+
+    private func stopSynchronized() {
         let hasHardware = isHardwareAvailable
         lock.lock()
         let wasRunning = isRunning
@@ -228,7 +284,18 @@ public final class MobileMotionSensorCollector: @unchecked Sendable {
             magneticFieldMicroTesla: 0,
             pitchDegrees: 0,
             rollDegrees: 0,
-            vibrationG: 0
+            vibrationG: 0,
+            peakVibrationG: peakVibrationG
         )
+    }
+
+    private static func mapMagneticAccuracy(_ accuracy: CMMagneticFieldCalibrationAccuracy) -> MobileMagneticAccuracy {
+        switch accuracy {
+        case .uncalibrated: return .uncalibrated
+        case .low: return .low
+        case .medium: return .medium
+        case .high: return .high
+        @unknown default: return .uncalibrated
+        }
     }
 }

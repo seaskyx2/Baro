@@ -223,7 +223,7 @@ final class BaroCoreTests: XCTestCase {
             "InstantAmperage": Int64(-750),
             "Temperature": 3050,
             "TimeRemaining": 240,
-            "AdapterDetails": ["Watts": 70]
+            "AdapterDetails": ["Watts": 70, "AdapterVoltage": 20000, "Current": 3500]
         ]
 
         let parsed = BatteryPowerCollector.parseSmartBatteryProperties(props)
@@ -234,6 +234,8 @@ final class BaroCoreTests: XCTestCase {
         XCTAssertEqual(parsed.temperatureCelsius ?? 0, 30.5, accuracy: 0.01)
         XCTAssertEqual(parsed.cycleCount, 48)
         XCTAssertEqual(parsed.adapterWatts, 70)
+        XCTAssertEqual(parsed.adapterVoltageVolts ?? 0, 20.0, accuracy: 0.01)
+        XCTAssertEqual(parsed.adapterCurrentAmps ?? 0, 3.5, accuracy: 0.01)
         XCTAssertEqual(parsed.powerSource, .internalBattery)
 
         let desktopProps: [String: Any] = [
@@ -247,6 +249,17 @@ final class BaroCoreTests: XCTestCase {
         XCTAssertTrue(desktopParsed.isPluggedIn)
         XCTAssertEqual(desktopParsed.powerSource, .acPower)
         XCTAssertEqual(desktopParsed.powerWatts, 22.769, accuracy: 0.01)
+
+        let lowCurrentProps: [String: Any] = [
+            "BatteryInstalled": true,
+            "MaxCapacity": 5000,
+            "AppleRawCurrentCapacity": 4950,
+            "AppleRawMaxCapacity": 5000,
+            "AdapterDetails": ["Watts": 5, "AdapterVoltage": 5000, "Current": 50]
+        ]
+        let lowCurrentParsed = BatteryPowerCollector.parseSmartBatteryProperties(lowCurrentProps)
+        XCTAssertEqual(lowCurrentParsed.adapterVoltageVolts ?? 0, 5.0, accuracy: 0.01)
+        XCTAssertEqual(lowCurrentParsed.adapterCurrentAmps ?? 0, 0.05, accuracy: 0.001)
     }
 
     func testHealthAnalyzerThresholdsAndMessages() {
@@ -717,6 +730,110 @@ final class BaroCoreTests: XCTestCase {
 
         let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
         try png.write(to: url)
+    }
+
+    @MainActor
+    func testHardwareMediaParsersAndSettings() {
+        // 1. 现代 IOUSBHost `USBSpeed` 枚举映射 (3=USB 2.0 480Mb/s, 5=USB 3.2 10Gb/s)
+        let hostUSB2 = HardwareMediaCollector.parseUSBHostSpeedTier(3)
+        XCTAssertEqual(hostUSB2.mbps, 480)
+        XCTAssertTrue(hostUSB2.isSlowUSB2)
+
+        let hostUSB32 = HardwareMediaCollector.parseUSBHostSpeedTier(5)
+        XCTAssertEqual(hostUSB32.mbps, 10_000)
+        XCTAssertFalse(hostUSB32.isSlowUSB2)
+
+        // 2. 传统 IOKit `Device Speed` 枚举映射 (2=USB 2.0 480Mb/s, 4=USB 3.2 10Gb/s)
+        let legacyUSB2 = HardwareMediaCollector.parseUSBSpeedTier(2)
+        XCTAssertEqual(legacyUSB2.mbps, 480)
+        XCTAssertTrue(legacyUSB2.isSlowUSB2)
+
+        let legacyUSB32 = HardwareMediaCollector.parseUSBSpeedTier(4)
+        XCTAssertEqual(legacyUSB32.mbps, 10_000)
+        XCTAssertFalse(legacyUSB32.isSlowUSB2)
+
+        let builtIn = HardwareMediaCollector.parseUSBDeviceProperties(
+            ["Built-In": true, "USB Product Name": "FaceTime HD Camera", "USBSpeed": 3],
+            entryIndex: 0
+        )
+        XCTAssertNil(builtIn)
+
+        let usb2Hub = HardwareMediaCollector.parseUSBDeviceProperties(
+            ["USB Product Name": "USB2 Hub", "USBSpeed": 3, "Device Speed": 2, "locationID": 0x11000000],
+            entryIndex: 1
+        )
+        XCTAssertEqual(usb2Hub?.speedMbps, 480)
+        XCTAssertEqual(usb2Hub?.isSlowUSB2, true)
+
+        let externalSSD = HardwareMediaCollector.parseUSBDeviceProperties(
+            ["USB Product Name": "Samsung T7", "USB Vendor Name": "Samsung", "USBSpeed": 5, "Device Speed": 4, "locationID": 0x14200000],
+            entryIndex: 2
+        )
+        XCTAssertEqual(externalSSD?.name, "Samsung T7")
+        XCTAssertEqual(externalSSD?.speedMbps, 10_000)
+        XCTAssertEqual(externalSSD?.isSlowUSB2, false)
+
+        // 3. Thunderbolt 解析（跳过 Route=0 根控，不伪造固定 40G）
+        XCTAssertNil(HardwareMediaCollector.parseThunderboltSwitchProperties(["Route String": 0, "Device Name": "Root"], entryIndex: 0))
+        let tbUnknownSpeed = HardwareMediaCollector.parseThunderboltSwitchProperties(
+            ["Route String": 1, "Device Model Name": "OWC Dock", "UID": 99],
+            entryIndex: 1
+        )
+        XCTAssertEqual(tbUnknownSpeed?.speedMbps, 0)
+        XCTAssertEqual(tbUnknownSpeed?.speedLabel, "Thunderbolt")
+
+        let tbKnownSpeed = HardwareMediaCollector.parseThunderboltSwitchProperties(
+            ["Route String": 2, "Device Model Name": "SSD Enclosure", "Current Link Speed": 40, "UID": 100],
+            entryIndex: 2
+        )
+        XCTAssertEqual(tbKnownSpeed?.speedMbps, 40_000)
+
+        // 4. SnapshotExporter 在 .empty 与 ProMotion refreshRateHz == 0 时不伪造 48.0 kHz / @0Hz
+        let mockHost = HostStaticInfo(
+            chipName: "Apple M4",
+            modelIdentifier: "Mac16,10",
+            osVersionString: "macOS 15.0",
+            totalMemoryBytes: 16_000_000_000,
+            pCoreCount: 4,
+            eCoreCount: 6,
+            totalCoreCount: 10
+        )
+        let emptyExport = SnapshotExporter.formatPlainText(
+            hostInfo: mockHost,
+            snapshot: .empty,
+            health: HealthAnalyzer.analyze(snapshot: .empty, language: .en),
+            lang: .en
+        )
+        XCTAssertFalse(emptyExport.contains("48.0 kHz"))
+        XCTAssertFalse(emptyExport.contains("Display & Audio"))
+
+        var proMotionSnap = SystemSnapshot.empty
+        proMotionSnap.hardwareMedia = HardwareMediaStatusSnapshot(
+            displays: [DisplayHardwareInfo(id: 1, name: "Built-in", pixelWidth: 3024, pixelHeight: 1964, isBuiltIn: true, isHiDPI: true, refreshRateHz: 0)],
+            usbDevices: [],
+            audioOutputName: "--",
+            audioSampleRateHz: 0,
+            isMicrophoneInUse: false,
+            isCameraInUse: false
+        )
+        let proMotionExport = SnapshotExporter.formatPlainText(
+            hostInfo: mockHost,
+            snapshot: proMotionSnap,
+            health: HealthAnalyzer.analyze(snapshot: proMotionSnap, language: .en),
+            lang: .en
+        )
+        XCTAssertTrue(proMotionExport.contains("3024x1964"))
+        XCTAssertFalse(proMotionExport.contains("@0Hz"))
+        XCTAssertTrue(proMotionExport.contains("Audio --"))
+
+        let suiteName = "BaroHardwareStripTest-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = BaroSettings(defaults: defaults)
+        XCTAssertTrue(settings.showHardwareStatusStrip)
+        settings.showHardwareStatusStrip = false
+        let reloaded = BaroSettings(defaults: defaults)
+        XCTAssertFalse(reloaded.showHardwareStatusStrip)
     }
 
     private static func drawPreviewMenuBarImage(_ img: NSImage, at origin: NSPoint, templateTint: NSColor) {

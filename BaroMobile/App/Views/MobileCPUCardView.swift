@@ -26,11 +26,7 @@ public struct MobileCPUCardView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("CPU", systemImage: "cpu")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroMobileCardHeader(icon: "cpu", title: "CPU") {
                 Text(String(format: "%.1f%%", cpu.totalUsagePercent))
                     .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(BaroMobilePalette.usageColor(percent: cpu.totalUsagePercent))

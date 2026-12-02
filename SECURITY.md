@@ -10,7 +10,7 @@ Baro (both macOS and `BaroMobile` for iOS/iPadOS) is designed as a **pure read-o
   - **iOS / iPadOS (`BaroMobile`)**: Contains zero networking code (`URLSession`, `WKWebView`, telemetry, or analytics) and declares `NSPrivacyTracking = false` in [`BaroMobile/Shared/PrivacyInfo.xcprivacy`](BaroMobile/Shared/PrivacyInfo.xcprivacy).
 - **Minimal Permissions**:
   - **macOS**: Does not request Location (Wi-Fi SSID), Accessibility, or Bluetooth privacy permissions.
-  - **iOS / iPadOS**: Launches with zero permission prompts. Motion & Fitness permission (`NSMotionUsageDescription`) is requested on demand only if the user manually enables the optional hardware barometer card.
+  - **iOS / iPadOS**: Launches with zero permission prompts. Motion & Fitness permission (`NSMotionUsageDescription`) is requested on demand only if the user manually enables the optional hardware barometer card (used locally to read atmospheric pressure, relative altitude, and today's steps/floors climbed without recording tracks).
 - **Sanitized Snapshot Exports**: Plain-text snapshot exports mask public IPv4 addresses, generalize private IPv4 prefixes, redact personal Bluetooth accessory names to generic route types, and expire clipboard copies after 5 minutes on iOS.
 
 ## Supported Versions

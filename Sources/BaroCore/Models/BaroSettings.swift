@@ -70,6 +70,7 @@ public final class BaroSettings: ObservableObject {
         static let showDiskCard = "baro.showDiskCard"
         static let showBatteryPowerCard = "baro.showBatteryPowerCard"
         static let showTopAppsSection = "baro.showTopAppsSection"
+        static let showHardwareStatusStrip = "baro.showHardwareStatusStrip"
         static let preferredTopAppsMode = "baro.preferredTopAppsMode"
         static let previewLaptopBatteryOnDesktop = "baro.previewLaptopBatteryOnDesktop"
         static let enableThermalAlert = "baro.enableThermalAlert"
@@ -160,6 +161,9 @@ public final class BaroSettings: ObservableObject {
     }
     @Published public var showTopAppsSection: Bool {
         didSet { defaults.set(showTopAppsSection, forKey: Keys.showTopAppsSection) }
+    }
+    @Published public var showHardwareStatusStrip: Bool {
+        didSet { defaults.set(showHardwareStatusStrip, forKey: Keys.showHardwareStatusStrip) }
     }
     @Published public var preferredTopAppsMode: String {
         didSet { defaults.set(preferredTopAppsMode, forKey: Keys.preferredTopAppsMode) }
@@ -256,6 +260,7 @@ public final class BaroSettings: ObservableObject {
         self.showDiskCard = defaults.object(forKey: Keys.showDiskCard) as? Bool ?? true
         self.showBatteryPowerCard = defaults.object(forKey: Keys.showBatteryPowerCard) as? Bool ?? true
         self.showTopAppsSection = defaults.object(forKey: Keys.showTopAppsSection) as? Bool ?? true
+        self.showHardwareStatusStrip = defaults.object(forKey: Keys.showHardwareStatusStrip) as? Bool ?? true
         self.preferredTopAppsMode = defaults.string(forKey: Keys.preferredTopAppsMode) ?? "cpu"
         self.previewLaptopBatteryOnDesktop = defaults.object(forKey: Keys.previewLaptopBatteryOnDesktop) as? Bool ?? false
 

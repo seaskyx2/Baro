@@ -31,14 +31,12 @@ public struct MemoryCardView: View {
         ]
 
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(BaroL10n.t("统一内存", "Memory", lang: lang), systemImage: "memorychip")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroCardHeader(icon: "memorychip", title: BaroL10n.t("内存", "Memory", lang: lang)) {
                 Text(ByteFormatter.memorySize(memory.usedBytes))
-                    .font(.system(size: 19, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(pressureColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             SparklineView(
@@ -49,28 +47,32 @@ public struct MemoryCardView: View {
             )
             .frame(height: 28)
 
+            Spacer(minLength: 0)
+
             SegmentedBarView(segments: segments, height: 5.5)
 
-            HStack {
-                Text(BaroL10n.t(
-                    "活跃 \(ByteFormatter.memorySize(memory.appBytes)) · 压缩 \(ByteFormatter.memorySize(memory.compressedBytes))",
-                    "App \(ByteFormatter.memorySize(memory.appBytes)) · Comp \(ByteFormatter.memorySize(memory.compressedBytes))",
-                    lang: lang
-                ))
+            VStack(spacing: 3.5) {
+                HStack {
+                    Text(BaroL10n.t(
+                        "活跃 \(ByteFormatter.memorySize(memory.appBytes)) · 压缩 \(ByteFormatter.memorySize(memory.compressedBytes))",
+                        "App \(ByteFormatter.memorySize(memory.appBytes)) · Comp \(ByteFormatter.memorySize(memory.compressedBytes))",
+                        lang: lang
+                    ))
                     .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Spacer()
-            }
+                    Spacer()
+                }
 
-            HStack {
-                Text(BaroL10n.t("压力: ", "Pressure: ", lang: lang) + BaroL10n.pressureDisplayName(memory.pressure, lang: lang))
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(memory.pressure == .normal ? AnyShapeStyle(.secondary) : AnyShapeStyle(pressureColor))
-                Spacer()
-                Text("Swap \(ByteFormatter.memorySize(memory.swapUsedBytes))")
-                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text(BaroL10n.t("压力: ", "Pressure: ", lang: lang) + BaroL10n.pressureDisplayName(memory.pressure, lang: lang))
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(memory.pressure == .normal ? AnyShapeStyle(.secondary) : AnyShapeStyle(pressureColor))
+                    Spacer()
+                    Text("Swap \(ByteFormatter.memorySize(memory.swapUsedBytes))")
+                        .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
 
             if isExpanded {
@@ -79,6 +81,7 @@ public struct MemoryCardView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpand)

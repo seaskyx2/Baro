@@ -1,5 +1,19 @@
 import SwiftUI
 
+/// 瑞士国际主义 4pt 空间网格与光学字号阶梯常量
+public enum BaroMobileLayout {
+    public static let pagePaddingCompact: CGFloat = 16
+    public static let pagePaddingRegular: CGFloat = 24
+    public static let gridGap: CGFloat = 12
+    public static let cardPadding: CGFloat = 14
+    public static let cardRadius: CGFloat = 18
+    public static let iconSlotWidth: CGFloat = 14
+    public static let headerHeight: CGFloat = 18
+    public static let compactHeroHeight: CGFloat = 30
+    public static let compactVisualHeight: CGFloat = 28
+    public static let compactFooterHeight: CGFloat = 16
+}
+
 public enum BaroMobilePalette {
     public static let pCore = Color.indigo
     public static let eCore = Color.teal
@@ -82,24 +96,34 @@ public struct MobileBentoCardSurface: ViewModifier {
 
     public func body(content: Content) -> some View {
         let baseFill = colorScheme == .dark
-            ? Color.white.opacity(0.065)
-            : Color.white.opacity(0.76)
-        let borderOpacity = colorScheme == .dark
-            ? (isExpanded ? 0.24 : 0.13)
-            : (isExpanded ? 0.18 : 0.10)
+            ? Color.white.opacity(0.068)
+            : Color.white.opacity(0.78)
+        let topRim = colorScheme == .dark
+            ? Color.white.opacity(isExpanded ? 0.28 : 0.18)
+            : Color.white.opacity(isExpanded ? 0.95 : 0.85)
+        let bottomRim = colorScheme == .dark
+            ? Color.white.opacity(isExpanded ? 0.09 : 0.05)
+            : Color.black.opacity(isExpanded ? 0.12 : 0.08)
 
         content
-            .padding(14)
+            .padding(BaroMobileLayout.cardPadding)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: BaroMobileLayout.cardRadius, style: .continuous)
                     .fill(baseFill)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(borderOpacity), lineWidth: 0.6)
+                RoundedRectangle(cornerRadius: BaroMobileLayout.cardRadius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [topRim, bottomRim],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.65
+                    )
             )
             .shadow(
-                color: colorScheme == .dark ? Color.black.opacity(0.18) : Color.black.opacity(0.05),
+                color: colorScheme == .dark ? Color.black.opacity(0.20) : Color.black.opacity(0.05),
                 radius: 8,
                 x: 0,
                 y: 3
@@ -114,6 +138,211 @@ public extension View {
 
     func mobileBentoCard(isExpanded: Bool = false) -> some View {
         modifier(MobileBentoCardSurface(isExpanded: isExpanded))
+    }
+}
+
+/// 统一卡片顶栏（固定左侧图标槽宽度，彻底对齐所有卡片标题 X 坐标与垂向中线）
+public struct BaroMobileCardHeader<Trailing: View>: View {
+    public let icon: String
+    public let title: String
+    public let iconColor: Color?
+    @ViewBuilder public let trailing: () -> Trailing
+
+    public init(
+        icon: String,
+        title: String,
+        iconColor: Color? = nil,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self.icon = icon
+        self.title = title
+        self.iconColor = iconColor
+        self.trailing = trailing
+    }
+
+    public var body: some View {
+        HStack(alignment: .center, spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(iconColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
+                .frame(width: BaroMobileLayout.iconSlotWidth, height: 14, alignment: .center)
+
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+
+            Spacer(minLength: 6)
+
+            trailing()
+        }
+        .frame(minHeight: BaroMobileLayout.headerHeight)
+    }
+}
+
+public extension BaroMobileCardHeader where Trailing == EmptyView {
+    init(icon: String, title: String, iconColor: Color? = nil) {
+        self.init(icon: icon, title: title, iconColor: iconColor) {
+            EmptyView()
+        }
+    }
+}
+
+/// 统一状态与能力微胶囊
+public struct BaroMobilePill: View {
+    public let text: String
+    public let foreground: Color
+    public let backgroundOpacity: Double
+    public let dotColor: Color?
+    public let icon: String?
+
+    public init(
+        _ text: String,
+        foreground: Color = .secondary,
+        backgroundOpacity: Double = 0.10,
+        dotColor: Color? = nil,
+        icon: String? = nil
+    ) {
+        self.text = text
+        self.foreground = foreground
+        self.backgroundOpacity = backgroundOpacity
+        self.dotColor = dotColor
+        self.icon = icon
+    }
+
+    public var body: some View {
+        HStack(spacing: 4) {
+            if let dotColor {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 5.5, height: 5.5)
+            }
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 9, weight: .bold))
+            }
+            Text(text)
+                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+        }
+        .foregroundStyle(foreground)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2.5)
+        .background(
+            (foreground == .secondary ? Color.primary : foreground).opacity(backgroundOpacity),
+            in: Capsule()
+        )
+    }
+}
+
+/// 统一左右键值规格对齐行
+public struct BaroMobileKeyValueRow: View {
+    public let title: String
+    public let value: String
+    public let valueColor: Color
+    public let dot: Color?
+
+    public init(
+        _ title: String,
+        _ value: String,
+        valueColor: Color = .primary,
+        dot: Color? = nil
+    ) {
+        self.title = title
+        self.value = value
+        self.valueColor = valueColor
+        self.dot = dot
+    }
+
+    public var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let dot {
+                Circle()
+                    .fill(dot)
+                    .frame(width: 6, height: 6)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 3.5 }
+            }
+            Text(title)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 10)
+            Text(value)
+                .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                .foregroundStyle(valueColor)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+    }
+}
+
+/// 自研精密玻璃全宽分段控制器，取代原生 UISegmentedControl 的窄屏拥挤排版
+public struct BaroMobileSegmentedControl<Item: Hashable & Identifiable>: View {
+    public let items: [Item]
+    @Binding public var selection: Item
+    public let titleProvider: (Item) -> String
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Namespace private var pillNamespace
+
+    public init(
+        items: [Item],
+        selection: Binding<Item>,
+        titleProvider: @escaping (Item) -> String
+    ) {
+        self.items = items
+        self._selection = selection
+        self.titleProvider = titleProvider
+    }
+
+    public var body: some View {
+        HStack(spacing: 3) {
+            ForEach(items) { item in
+                let isSelected = item == selection
+                Button {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        selection = item
+                    }
+                } label: {
+                    Text(titleProvider(item))
+                        .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(colorScheme == .dark ? Color.white.opacity(0.16) : Color.white.opacity(0.92))
+                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.22 : 0.06), radius: 3, x: 0, y: 1)
+                                    .matchedGeometryEffect(id: "segActivePill", in: pillNamespace)
+                            }
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .frame(height: 32)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.055))
+        )
+    }
+}
+
+/// 统一核心方卡轻触微反馈样式
+public struct BaroTileButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+            .opacity(configuration.isPressed ? 0.94 : 1.0)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }
 

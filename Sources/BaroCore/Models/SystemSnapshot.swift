@@ -333,6 +333,8 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
     public var temperatureCelsius: Double?
     public var timeRemainingMinutes: Int?
     public var adapterWatts: Int?
+    public var adapterVoltageVolts: Double?
+    public var adapterCurrentAmps: Double?
     public var powerSource: PowerSourceKind
     public var peripherals: [HIDPeripheralBattery]
 
@@ -347,6 +349,8 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         temperatureCelsius: nil,
         timeRemainingMinutes: nil,
         adapterWatts: nil,
+        adapterVoltageVolts: nil,
+        adapterCurrentAmps: nil,
         powerSource: .acPower,
         peripherals: []
     )
@@ -364,6 +368,8 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
             temperatureCelsius: 31.4,
             timeRemainingMinutes: 28,
             adapterWatts: 70,
+            adapterVoltageVolts: 20.0,
+            adapterCurrentAmps: 3.5,
             powerSource: .powerAdapter,
             peripherals: peripherals.isEmpty ? [
                 HIDPeripheralBattery(name: "Magic Mouse", percent: 86),
@@ -383,6 +389,8 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         temperatureCelsius: Double?,
         timeRemainingMinutes: Int?,
         adapterWatts: Int?,
+        adapterVoltageVolts: Double? = nil,
+        adapterCurrentAmps: Double? = nil,
         powerSource: PowerSourceKind,
         peripherals: [HIDPeripheralBattery]
     ) {
@@ -396,8 +404,108 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         self.temperatureCelsius = temperatureCelsius
         self.timeRemainingMinutes = timeRemainingMinutes
         self.adapterWatts = adapterWatts
+        self.adapterVoltageVolts = adapterVoltageVolts
+        self.adapterCurrentAmps = adapterCurrentAmps
         self.powerSource = powerSource
         self.peripherals = peripherals
+    }
+}
+
+// MARK: - USB / Thunderbolt, Display & Audio/Camera Hardware
+
+public struct USBDeviceSpeedInfo: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let vendor: String
+    public let speedMbps: Int
+    public let speedLabel: String
+    public let busKind: String
+    public let isSlowUSB2: Bool
+
+    public init(
+        id: String,
+        name: String,
+        vendor: String,
+        speedMbps: Int,
+        speedLabel: String,
+        busKind: String,
+        isSlowUSB2: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.vendor = vendor
+        self.speedMbps = speedMbps
+        self.speedLabel = speedLabel
+        self.busKind = busKind
+        self.isSlowUSB2 = isSlowUSB2
+    }
+}
+
+public struct DisplayHardwareInfo: Sendable, Equatable, Identifiable {
+    public let id: UInt32
+    public var name: String
+    public let pixelWidth: Int
+    public let pixelHeight: Int
+    public let isBuiltIn: Bool
+    public let isHiDPI: Bool
+    public var refreshRateHz: Double
+    public var currentEDRHeadroom: Double
+    public var potentialEDRHeadroom: Double
+
+    public init(
+        id: UInt32,
+        name: String,
+        pixelWidth: Int,
+        pixelHeight: Int,
+        isBuiltIn: Bool,
+        isHiDPI: Bool,
+        refreshRateHz: Double,
+        currentEDRHeadroom: Double = 1.0,
+        potentialEDRHeadroom: Double = 1.0
+    ) {
+        self.id = id
+        self.name = name
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+        self.isBuiltIn = isBuiltIn
+        self.isHiDPI = isHiDPI
+        self.refreshRateHz = refreshRateHz
+        self.currentEDRHeadroom = currentEDRHeadroom
+        self.potentialEDRHeadroom = potentialEDRHeadroom
+    }
+}
+
+public struct HardwareMediaStatusSnapshot: Sendable, Equatable {
+    public var displays: [DisplayHardwareInfo]
+    public var usbDevices: [USBDeviceSpeedInfo]
+    public var audioOutputName: String
+    public var audioSampleRateHz: Double
+    public var isMicrophoneInUse: Bool
+    public var isCameraInUse: Bool
+
+    public static let empty = HardwareMediaStatusSnapshot(
+        displays: [],
+        usbDevices: [],
+        audioOutputName: "--",
+        audioSampleRateHz: 0,
+        isMicrophoneInUse: false,
+        isCameraInUse: false
+    )
+
+    public init(
+        displays: [DisplayHardwareInfo],
+        usbDevices: [USBDeviceSpeedInfo],
+        audioOutputName: String,
+        audioSampleRateHz: Double,
+        isMicrophoneInUse: Bool,
+        isCameraInUse: Bool
+    ) {
+        self.displays = displays
+        self.usbDevices = usbDevices
+        self.audioOutputName = audioOutputName
+        self.audioSampleRateHz = audioSampleRateHz
+        self.isMicrophoneInUse = isMicrophoneInUse
+        self.isCameraInUse = isCameraInUse
     }
 }
 
@@ -608,6 +716,7 @@ public struct SystemSnapshot: Sendable, Equatable {
     public var sleepBlockers: [SleepBlocker]
     public var topCPUApps: [AggregatedAppUsage]
     public var topMemoryApps: [AggregatedAppUsage]
+    public var hardwareMedia: HardwareMediaStatusSnapshot
 
     public static let empty = SystemSnapshot(
         timestamp: Date(),
@@ -621,7 +730,8 @@ public struct SystemSnapshot: Sendable, Equatable {
         thermalFan: .empty,
         sleepBlockers: [],
         topCPUApps: [],
-        topMemoryApps: []
+        topMemoryApps: [],
+        hardwareMedia: .empty
     )
 
     public init(
@@ -636,7 +746,8 @@ public struct SystemSnapshot: Sendable, Equatable {
         thermalFan: ThermalFanSnapshot,
         sleepBlockers: [SleepBlocker] = [],
         topCPUApps: [AggregatedAppUsage],
-        topMemoryApps: [AggregatedAppUsage]
+        topMemoryApps: [AggregatedAppUsage],
+        hardwareMedia: HardwareMediaStatusSnapshot = .empty
     ) {
         self.timestamp = timestamp
         self.uptimeSeconds = uptimeSeconds
@@ -650,5 +761,6 @@ public struct SystemSnapshot: Sendable, Equatable {
         self.sleepBlockers = sleepBlockers
         self.topCPUApps = topCPUApps
         self.topMemoryApps = topMemoryApps
+        self.hardwareMedia = hardwareMedia
     }
 }

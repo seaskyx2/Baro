@@ -44,6 +44,30 @@ public enum SnapshotExporter {
             lines.append(String(format: "- Thermal: %.1f°C%@", temp, fanText))
         }
 
+        let hw = snapshot.hardwareMedia
+        if !hw.displays.isEmpty || hw.audioSampleRateHz > 0 {
+            let dispSummary = hw.displays.map { item -> String in
+                item.refreshRateHz > 0
+                    ? "\(item.pixelWidth)x\(item.pixelHeight)@\(Int(item.refreshRateHz.rounded()))Hz"
+                    : "\(item.pixelWidth)x\(item.pixelHeight)"
+            }.joined(separator: ", ")
+            let audioText = hw.audioSampleRateHz > 0
+                ? String(format: "%.1f kHz", hw.audioSampleRateHz / 1000.0)
+                : "--"
+            lines.append(
+                "- Display & Audio: \(dispSummary.isEmpty ? "--" : dispSummary) | Audio \(audioText) | Mic \(hw.isMicrophoneInUse ? "In-Use" : "Idle") | Cam \(hw.isCameraInUse ? "In-Use" : "Idle")"
+            )
+        }
+        if let watts = snapshot.batteryPower.adapterWatts {
+            let pdSuffix: String
+            if let v = snapshot.batteryPower.adapterVoltageVolts, let a = snapshot.batteryPower.adapterCurrentAmps {
+                pdSuffix = String(format: " (%.0fV · %.1fA)", v, a)
+            } else {
+                pdSuffix = ""
+            }
+            lines.append("- Adapter PD: \(watts)W\(pdSuffix)")
+        }
+
         lines.append(
             "- Network: ↓ \(ByteFormatter.detailedRate(snapshot.network.downloadBytesPerSec)) | ↑ \(ByteFormatter.detailedRate(snapshot.network.uploadBytesPerSec)) | Session \(ByteFormatter.diskSize(snapshot.network.sessionDownloadBytes + snapshot.network.sessionUploadBytes))"
         )

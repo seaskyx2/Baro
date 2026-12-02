@@ -6,6 +6,8 @@ DerivedData/
 *.xcworkspace
 *.xcuserdata
 .DS_Store
+__pycache__/
+*.pyc
 xcuserdata/
 !BaroMobile/BaroMobile.xcodeproj/
 BaroMobile/BaroMobile.xcodeproj/*

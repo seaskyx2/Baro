@@ -27,14 +27,12 @@ public struct CPUCardView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("CPU", systemImage: "cpu")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroCardHeader(icon: "cpu", title: "CPU") {
                 Text(String(format: "%.1f%%", cpu.totalUsagePercent))
-                    .font(.system(size: 19, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 18, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(BaroPalette.usageColor(percent: cpu.totalUsagePercent))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             SparklineView(
@@ -45,13 +43,15 @@ public struct CPUCardView: View {
             )
             .frame(height: 28)
 
+            Spacer(minLength: 0)
+
             VStack(spacing: 4) {
                 if cpu.pCoreCount > 0 && cpu.eCoreCount > 0 {
                     clusterBarRow(
                         label: BaroL10n.t("P核×\(cpu.pCoreCount)", "P×\(cpu.pCoreCount)", lang: lang),
                         percent: cpu.pCoreUsagePercent,
                         tint: BaroPalette.pCore,
-                        rightText: temperature.map { "\(Int($0.rounded()))°C" } ?? ""
+                        rightText: temperature.map { "\(Int($0.rounded()))°C" } ?? "\(cpu.totalCoreCount)C"
                     )
                     clusterBarRow(
                         label: BaroL10n.t("E核×\(cpu.eCoreCount)", "E×\(cpu.eCoreCount)", lang: lang),
@@ -64,7 +64,7 @@ public struct CPUCardView: View {
                         label: BaroL10n.t("用户", "User", lang: lang),
                         percent: cpu.userPercent,
                         tint: BaroPalette.pCore,
-                        rightText: temperature.map { "\(Int($0.rounded()))°C" } ?? ""
+                        rightText: temperature.map { "\(Int($0.rounded()))°C" } ?? "\(cpu.totalCoreCount)C"
                     )
                     clusterBarRow(
                         label: BaroL10n.t("系统", "Sys", lang: lang),
@@ -81,6 +81,7 @@ public struct CPUCardView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .bentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpand)
@@ -92,7 +93,7 @@ public struct CPUCardView: View {
                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .frame(width: 44, alignment: .leading)
+                .frame(width: 42, alignment: .leading)
 
             ThinProgressBar(ratio: percent / 100.0, tint: tint, height: 4.5)
 
@@ -100,15 +101,13 @@ public struct CPUCardView: View {
                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-                .frame(width: 30, alignment: .trailing)
+                .frame(width: 28, alignment: .trailing)
 
-            if !rightText.isEmpty {
-                Text(rightText)
-                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(width: 32, alignment: .trailing)
-            }
+            Text(rightText)
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(width: 30, alignment: .trailing)
         }
     }
 

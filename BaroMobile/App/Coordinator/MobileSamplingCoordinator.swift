@@ -4,35 +4,73 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// 独立高频 IMU 状态通道（避免 30Hz 回调触发整个根视图与其它卡片重绘）
+/// 独立高频 IMU 状态通道（单次 objectWillChange 广播更新 4 项数据，减少 30Hz 冗余派发）
 @MainActor
 public final class MobileMotionStream: ObservableObject {
-    @Published public var snapshot: MobileMotionSensorSnapshot = .empty
+    public private(set) var snapshot: MobileMotionSensorSnapshot = .empty
+    public private(set) var seismicX: [Double] = []
+    public private(set) var seismicY: [Double] = []
+    public private(set) var seismicZ: [Double] = []
+
+    private var bufX = MobileRingBuffer<Double>(capacity: 36)
+    private var bufY = MobileRingBuffer<Double>(capacity: 36)
+    private var bufZ = MobileRingBuffer<Double>(capacity: 36)
 
     public init() {}
+
+    public func push(_ snap: MobileMotionSensorSnapshot) {
+        objectWillChange.send()
+        snapshot = snap
+        if snap.isAvailable {
+            bufX.append(snap.accelerationX)
+            bufY.append(snap.accelerationY)
+            bufZ.append(snap.accelerationZ)
+            seismicX = bufX.values
+            seismicY = bufY.values
+            seismicZ = bufZ.values
+        }
+    }
+
+    public func updateSnapshot(_ snap: MobileMotionSensorSnapshot) {
+        objectWillChange.send()
+        snapshot = snap
+    }
+
+    public func clearSeismic() {
+        objectWillChange.send()
+        bufX.clear()
+        bufY.clear()
+        bufZ.clear()
+        seismicX = []
+        seismicY = []
+        seismicZ = []
+        if snapshot.isAvailable {
+            snapshot.peakVibrationG = 0
+        }
+    }
 }
 
 private final class CoalescedMotionBuffer: @unchecked Sendable {
     private let lock = NSLock()
-    private var latest: MobileMotionSensorSnapshot?
+    private var latest: (snap: MobileMotionSensorSnapshot, gen: UInt64)?
     private var scheduled = false
 
-    func enqueue(_ snap: MobileMotionSensorSnapshot) -> Bool {
+    func enqueue(_ snap: MobileMotionSensorSnapshot, generation: UInt64) -> Bool {
         lock.lock()
-        latest = snap
+        latest = (snap, generation)
         let shouldDispatch = !scheduled
         if shouldDispatch { scheduled = true }
         lock.unlock()
         return shouldDispatch
     }
 
-    func drain() -> MobileMotionSensorSnapshot? {
+    func drain() -> (snap: MobileMotionSensorSnapshot, gen: UInt64)? {
         lock.lock()
-        let snap = latest
+        let item = latest
         latest = nil
         scheduled = false
         lock.unlock()
-        return snap
+        return item
     }
 }
 
@@ -87,13 +125,15 @@ public final class MobileSamplingCoordinator: ObservableObject {
         self.deviceSpec = DeviceSpecReader.readStaticSpec()
         self.isLiveActivityActive = liveActivityManager.isActive
         let coalescer = self.coalescedMotion
-        motionCollector.setLiveUpdateHandler { [weak self] snap in
-            guard coalescer.enqueue(snap) else { return }
+        let collector = self.motionCollector
+        collector.setLiveUpdateHandler { [weak self] snap, gen in
+            guard coalescer.enqueue(snap, generation: gen) else { return }
             Task { @MainActor [weak self] in
                 guard let self,
-                      let latest = coalescer.drain(),
-                      self.motionCollector.isCurrentlyRunning else { return }
-                self.motionStream.snapshot = latest
+                      let item = coalescer.drain(),
+                      self.motionCollector.isCurrentlyRunning,
+                      item.gen == self.motionCollector.currentPeakResetGeneration else { return }
+                self.motionStream.push(item.snap)
             }
         }
         updateDisplayMetrics()
@@ -123,7 +163,7 @@ public final class MobileSamplingCoordinator: ObservableObject {
         samplingTimer = nil
         motionCollector.stop()
         barometerCollector.stop()
-        motionStream.snapshot = motionCollector.sample()
+        motionStream.updateSnapshot(inactiveMotionSnapshot())
     }
 
     public func setMotionHighFrequency(_ highFrequency: Bool, token: UUID) {
@@ -139,19 +179,30 @@ public final class MobileSamplingCoordinator: ObservableObject {
         let shouldShowCard = showMotionCard ?? settings.showMotionSensorCard
         guard !isPaused, shouldShowCard else {
             motionCollector.stop()
-            motionStream.snapshot = motionCollector.sample()
+            motionStream.updateSnapshot(inactiveMotionSnapshot())
             return
         }
         if !highFrequencyTokens.isEmpty {
             motionCollector.start(highFrequency: true)
             if !motionStream.snapshot.isAvailable {
-                motionStream.snapshot = motionCollector.sample()
+                motionStream.updateSnapshot(motionCollector.sample())
             }
         } else {
             // 非传感舱位时暂停高耗电 IMU，切回即刻 30Hz 响应
             motionCollector.stop()
-            motionStream.snapshot = motionCollector.sample()
+            motionStream.updateSnapshot(inactiveMotionSnapshot())
         }
+    }
+
+    private func inactiveMotionSnapshot() -> MobileMotionSensorSnapshot {
+        MobileMotionSensorSnapshot(
+            isAvailable: false,
+            isHardwareAvailable: motionCollector.isHardwareAvailable,
+            magneticFieldMicroTesla: 0,
+            pitchDegrees: 0,
+            rollDegrees: 0,
+            vibrationG: 0
+        )
     }
 
     public func toggleLiveActivity() {
@@ -194,6 +245,11 @@ public final class MobileSamplingCoordinator: ObservableObject {
     public func resetBarometerAltitude() {
         barometerCollector.resetAltitudeReference()
         performSample(forceStorage: false)
+    }
+
+    public func resetMotionPeakVibration() {
+        motionCollector.resetPeakVibration()
+        motionStream.clearSeismic()
     }
 
     public func handleScenePhase(_ phase: ScenePhase) {
@@ -271,6 +327,7 @@ public final class MobileSamplingCoordinator: ObservableObject {
         let motionSnap = motionCollector.sample()
         let mediaSnap = mediaDisplayCollector.sample()
         let baroSnap = barometerCollector.sample()
+        let peripheralsSnap = mediaDisplayCollector.sampleConnectedPeripherals()
         barometerLastError = barometerCollector.currentLastError
 
         if forceStorage || (nowUptime - lastStorageSampleUptime) >= 5.0 {
@@ -288,7 +345,8 @@ public final class MobileSamplingCoordinator: ObservableObject {
             batteryThermal: batSnap,
             motion: motionSnap,
             mediaDisplay: mediaSnap,
-            barometer: baroSnap
+            barometer: baroSnap,
+            peripherals: peripheralsSnap
         )
 
         cpuBuffer.append(cpuSnap.totalUsagePercent)
@@ -310,7 +368,7 @@ public final class MobileSamplingCoordinator: ObservableObject {
         magneticHistory = magneticBuffer.values
         pressureHistory = pressureBuffer.values
         if !motionCollector.isCurrentlyRunning || !motionStream.snapshot.isAvailable {
-            motionStream.snapshot = motionSnap
+            motionStream.updateSnapshot(motionSnap)
         }
         healthSummary = MobileHealthAnalyzer.analyze(
             snapshot: newSnap,

@@ -33,11 +33,7 @@ public struct MobileMemoryCardView: View {
         ]
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(MobileL10n.t("统一内存", "Memory", lang: lang), systemImage: "memorychip")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+            BaroMobileCardHeader(icon: "memorychip", title: MobileL10n.t("统一内存", "Memory", lang: lang)) {
                 Text(MobileByteFormatter.memorySize(memory.usedBytes))
                     .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(pressureColor)
@@ -104,35 +100,40 @@ public struct MobileMemoryCardView: View {
     }
 
     private var memoryDetailsDrawer: some View {
-        VStack(spacing: 5) {
-            detailRow(dot: BaroMobilePalette.memoryApp, title: MobileL10n.t("App 内存", "App Memory", lang: lang), value: MobileByteFormatter.memorySize(memory.appBytes))
-            detailRow(dot: BaroMobilePalette.memoryWired, title: MobileL10n.t("联动内存", "Wired", lang: lang), value: MobileByteFormatter.memorySize(memory.wiredBytes))
-            detailRow(dot: BaroMobilePalette.memoryCompressed, title: MobileL10n.t("已压缩", "Compressed", lang: lang), value: MobileByteFormatter.memorySize(memory.compressedBytes))
-            detailRow(dot: Color.secondary.opacity(0.5), title: MobileL10n.t("已缓存文件", "Cached Files", lang: lang), value: MobileByteFormatter.memorySize(memory.cachedFilesBytes))
-            detailRow(dot: Color.primary.opacity(0.2), title: MobileL10n.t("系统空闲", "Free", lang: lang), value: MobileByteFormatter.memorySize(memory.freeBytes))
+        VStack(spacing: 6) {
+            BaroMobileKeyValueRow(
+                MobileL10n.t("App 内存", "App Memory", lang: lang),
+                MobileByteFormatter.memorySize(memory.appBytes),
+                dot: BaroMobilePalette.memoryApp
+            )
+            BaroMobileKeyValueRow(
+                MobileL10n.t("联动内存", "Wired", lang: lang),
+                MobileByteFormatter.memorySize(memory.wiredBytes),
+                dot: BaroMobilePalette.memoryWired
+            )
+            BaroMobileKeyValueRow(
+                MobileL10n.t("已压缩", "Compressed", lang: lang),
+                MobileByteFormatter.memorySize(memory.compressedBytes),
+                dot: BaroMobilePalette.memoryCompressed
+            )
+            BaroMobileKeyValueRow(
+                MobileL10n.t("已缓存文件", "Cached Files", lang: lang),
+                MobileByteFormatter.memorySize(memory.cachedFilesBytes),
+                dot: Color.secondary.opacity(0.5)
+            )
+            BaroMobileKeyValueRow(
+                MobileL10n.t("系统空闲", "Free", lang: lang),
+                MobileByteFormatter.memorySize(memory.freeBytes),
+                dot: Color.primary.opacity(0.2)
+            )
             if memory.appAvailableBytes > 0 {
-                detailRow(
-                    dot: BaroMobilePalette.batteryHealthy,
-                    title: MobileL10n.t("当前应用可用预算", "App Available Budget", lang: lang),
-                    value: MobileByteFormatter.memorySize(memory.appAvailableBytes)
+                BaroMobileKeyValueRow(
+                    MobileL10n.t("当前应用可用预算", "App Available Budget", lang: lang),
+                    MobileByteFormatter.memorySize(memory.appAvailableBytes),
+                    dot: BaroMobilePalette.batteryHealthy
                 )
             }
         }
         .padding(.top, 2)
-    }
-
-    private func detailRow(dot: Color, title: String, value: String) -> some View {
-        HStack(spacing: 7) {
-            Circle()
-                .fill(dot)
-                .frame(width: 6.5, height: 6.5)
-            Text(title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.primary)
-        }
     }
 }

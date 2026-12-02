@@ -1,14 +1,46 @@
 import AVFoundation
+import CoreMedia
 import CoreTelephony
 import Foundation
+import GameController
 import UIKit
+import VideoToolbox
 
-/// 零权限读取屏幕显示状态（亮度/色域/EDR）、音频输出路由与蜂窝无线制式
+/// 零权限读取屏幕显示状态（亮度/色域/EDR）、音频链路与编解码、外接外设与蜂窝无线制式
 @MainActor
 public final class MobileMediaDisplayCollector {
     private let telephonyInfo = CTTelephonyNetworkInfo()
+    private static let cachedCodecSupport: MobileCodecSupport = {
+        let av1Codec = CMVideoCodecType(0x61763031) // 'av01'
+        return MobileCodecSupport(
+            av1: VTIsHardwareDecodeSupported(av1Codec),
+            hevc: VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC),
+            proRes: VTIsHardwareDecodeSupported(kCMVideoCodecType_AppleProRes422)
+        )
+    }()
 
     public init() {}
+
+    public func sampleConnectedPeripherals() -> MobileConnectedPeripheralsSnapshot {
+        let controllers = GCController.controllers().enumerated().map { idx, ctrl in
+            let batteryPct: Int? = {
+                guard let bat = ctrl.battery, bat.batteryLevel >= 0 else { return nil }
+                return min(100, max(0, Int((Double(bat.batteryLevel) * 100.0).rounded())))
+            }()
+            let name = ctrl.vendorName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let displayName = (name?.isEmpty == false ? name! : ctrl.productCategory)
+            return MobileGameControllerInfo(
+                id: "ctrl-\(idx)-\(displayName)",
+                name: displayName,
+                batteryPercent: batteryPct
+            )
+        }
+        return MobileConnectedPeripheralsSnapshot(
+            hasKeyboard: GCKeyboard.coalesced != nil,
+            hasMouse: GCMouse.current != nil,
+            controllers: controllers
+        )
+    }
 
     public func sample() -> MobileMediaDisplaySnapshot {
         let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -29,6 +61,9 @@ public final class MobileMediaDisplayCollector {
         let portType = firstOutput?.portType.rawValue ?? ""
         let volumePct = min(100.0, max(0.0, Double(audioSession.outputVolume) * 100.0))
         let sampleRate = audioSession.sampleRate
+        let channels = max(1, audioSession.outputNumberOfChannels)
+        let ioBufferMs = max(0, audioSession.ioBufferDuration * 1_000.0)
+        let outputLatencyMs = max(0, audioSession.outputLatency * 1_000.0)
 
         return MobileMediaDisplaySnapshot(
             brightnessPercent: brightnessPct,
@@ -39,7 +74,11 @@ public final class MobileMediaDisplayCollector {
             audioOutputName: portName,
             audioOutputPortType: portType,
             outputVolumePercent: volumePct,
-            audioSampleRateHz: sampleRate
+            audioSampleRateHz: sampleRate,
+            audioOutputChannels: channels,
+            audioIOBufferDurationMs: ioBufferMs,
+            audioOutputLatencyMs: outputLatencyMs,
+            codecSupport: Self.cachedCodecSupport
         )
     }
 

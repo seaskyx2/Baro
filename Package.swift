@@ -34,7 +34,10 @@ let package = Package(
             dependencies: ["CNVMeSmart"],
             linkerSettings: [
                 .linkedFramework("IOKit"),
-                .linkedFramework("Foundation")
+                .linkedFramework("Foundation"),
+                .linkedFramework("CoreGraphics"),
+                .linkedFramework("CoreAudio"),
+                .linkedFramework("CoreMediaIO")
             ]
         ),
         .target(

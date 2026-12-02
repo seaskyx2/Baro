@@ -88,21 +88,57 @@ struct HostTestRunner {
         // 6b. Sensor snapshot & sanitized export
         var sensorSnap = MobileSystemSnapshot.empty
         sensorSnap.network.isVPNActive = true
+        sensorSnap.network.activeVPNTunnelCount = 2
+        sensorSnap.network.primaryInterfaceMTU = 1500
         sensorSnap.network.cellularRadioTech = "5G NR"
         sensorSnap.network.localIPAddress = "203.0.113.45"
-        sensorSnap.barometer = MobileBarometerSnapshot(isAvailable: true, authState: .authorized, isRunning: true, pressureHPa: 1013.4, relativeAltitudeMeters: 2.5)
+        sensorSnap.network.interfaceDetails = [
+            MobileNetworkInterfaceDetail(name: "en0", ipv4: "192.168.1.5", hasIPv6: true, mtu: 1500, inBytes: 4096, outBytes: 1024)
+        ]
+        sensorSnap.barometer = MobileBarometerSnapshot(
+            isAvailable: true,
+            authState: .authorized,
+            isRunning: true,
+            pressureHPa: 1013.4,
+            relativeAltitudeMeters: 2.5,
+            todaySteps: 4200,
+            todayFloorsAscended: 5
+        )
         sensorSnap.mediaDisplay.brightnessPercent = 50
         sensorSnap.mediaDisplay.audioOutputName = "Personal Name AirPods\nINJECTED"
         sensorSnap.mediaDisplay.audioOutputPortType = "BluetoothA2DPOutput"
+        sensorSnap.mediaDisplay.codecSupport = MobileCodecSupport(av1: true, hevc: true, proRes: true)
+        sensorSnap.peripherals = MobileConnectedPeripheralsSnapshot(
+            hasKeyboard: true,
+            hasMouse: true,
+            controllers: [MobileGameControllerInfo(id: "c1", name: "DualSense", batteryPercent: 85)]
+        )
         let exported = MobileSnapshotExporter.formatPlainText(spec: .placeholder, snapshot: sensorSnap, health: .calm, lang: .zhHans)
-        check(exported.contains("VPN") && exported.contains("1013.4 hPa"), "Exporter includes VPN & Barometer")
+        check(exported.contains("VPN×2") && exported.contains("MTU 1500") && exported.contains("1013.4 hPa"), "Exporter includes VPN count, MTU & Barometer")
         check(exported.contains("蓝牙音频") && exported.contains("Public IPv4 (masked)"), "Exporter masks audio route and public IP")
         check(!exported.contains("Personal Name") && !exported.contains("INJECTED") && !exported.contains("203.0.113"), "Exporter strips PII")
+        check(sensorSnap.barometer.todaySteps == 4200 && sensorSnap.peripherals.controllers.first?.batteryPercent == 85, "Extended snapshot fields intact")
 
-        // 7. Settings sanitizer & Live Activity mode
+        // 7. Settings sanitizer & Live Activity mode & Safety guards
         check(MobileSettings.sanitizedDouble(.nan, default: 1.5, range: 0.8...15.0) == 1.5, "NaN sanitized")
         check(MobileSettings.sanitizedDouble(99.0, default: 1.5, range: 0.8...15.0) == 15.0, "Clamped sanitized")
         check(BaroLiveDisplayMode.allCases == [.networkSpeed, .systemVitals], "BaroLiveDisplayMode cases")
+
+        let infDelta = MobileNetworkCollector.computeSafeTrafficDelta(
+            currentTotals: ["en0": .init(inBytes: 2_500, outBytes: 1_200)],
+            previousTotals: ["en0": .init(inBytes: 500, outBytes: 200)],
+            elapsedSeconds: .infinity
+        )
+        check(infDelta.deltaIn == 2_000 && infDelta.deltaOut == 1_000, "Infinity elapsedSeconds safe guard")
+        let wrapPerIface = MobileNetworkCollector.computePerInterfaceSafeDeltas(
+            currentTotals: ["en0": .init(inBytes: 999, outBytes: 100)],
+            previousTotals: ["en0": .init(inBytes: UInt32.max - 1_000, outBytes: 50)],
+            elapsedSeconds: 1.0
+        )
+        check(wrapPerIface["en0"]?.deltaIn == 2_000 && wrapPerIface["en0"]?.deltaOut == 50, "Per-interface 32-bit wrap delta")
+        check(DeviceSpecReader.inferBiometryKind(for: "iPhone12,8", modelName: "iPhone SE (2nd gen)") == .touchID, "SE2 Touch ID")
+        check(DeviceSpecReader.inferBiometryKind(for: "iPhone17,1", modelName: "iPhone 16 Pro") == .faceID, "16 Pro Face ID")
+        check(DeviceSpecReader.inferBiometryKind(for: "iPad15,3", modelName: "iPad Air 11\" (M3)") == .touchID, "iPad Air Touch ID")
 
         print("ALL 7 BARO MOBILE HOST TEST SUITES PASSED!")
     }

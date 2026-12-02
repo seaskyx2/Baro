@@ -24,6 +24,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var lastMenuBarSignature: String = ""
     private var dashboardPanel: BaroFloatingPanel?
     private var dashboardHostingController: NSHostingController<DashboardPopoverView>?
+    private let panelLayoutState = BaroPanelLayoutState()
+    private var isResizeScheduled = false
     private var panelTopAnchorY: CGFloat?
     private var settingsWindow: NSWindow?
     private var aboutWindow: NSWindow?
@@ -373,22 +375,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let rootView = DashboardPopoverView(
             coordinator: coordinator,
             settings: settings,
+            panelLayoutState: panelLayoutState,
             onOpenSettings: { [weak self] in
                 self?.closeDashboardPanel()
                 self?.openSettingsWindow()
             },
             onLayoutChanged: { [weak self] in
-                DispatchQueue.main.async {
-                    self?.resizePanelKeepingTopAnchor()
-                }
+                self?.scheduleResizePanelKeepingTopAnchor()
             }
         )
 
         let hosting = NSHostingController(rootView: rootView)
+        hosting.sizingOptions = [.intrinsicContentSize]
         let fitting = hosting.view.fittingSize
 
         let panel = BaroFloatingPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 364, height: max(320, fitting.height)),
+            contentRect: NSRect(x: 0, y: 0, width: BaroLayout.panelWidth, height: max(320, fitting.height)),
             styleMask: [.nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -461,11 +463,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         guard let anchor = statusButtonAnchorGeometry() else { return }
         self.panelTopAnchorY = anchor.topY
 
-        dashboardHostingController?.view.layoutSubtreeIfNeeded()
-        let fittingSize = dashboardHostingController?.view.fittingSize ?? CGSize(width: 364, height: 480)
-        let width: CGFloat = 364
         let visible = anchor.screen?.visibleFrame
-        let maxHeight = max(260, (visible?.height ?? 860) - 16)
+        let maxHeight = max(260, (visible?.height ?? 860) - 24)
+        panelLayoutState.maxContentHeight = maxHeight
+        dashboardHostingController?.view.layoutSubtreeIfNeeded()
+        let fittingSize = dashboardHostingController?.view.fittingSize ?? CGSize(width: BaroLayout.panelWidth, height: 480)
+        let width: CGFloat = BaroLayout.panelWidth
         let height = min(maxHeight, max(240, ceil(fittingSize.height)))
 
         var x = anchor.midX - width / 2.0
@@ -479,17 +482,31 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
     }
 
+    private func scheduleResizePanelKeepingTopAnchor() {
+        guard !isResizeScheduled else { return }
+        isResizeScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isResizeScheduled = false
+            self.resizePanelKeepingTopAnchor()
+        }
+    }
+
     private func resizePanelKeepingTopAnchor() {
         guard let panel = dashboardPanel, panel.isVisible,
               let hosting = dashboardHostingController else { return }
-        hosting.view.layoutSubtreeIfNeeded()
 
         let anchor = statusButtonAnchorGeometry()
         let topY = anchor?.topY ?? panelTopAnchorY ?? panel.frame.maxY
         panelTopAnchorY = topY
 
         let visible = (anchor?.screen ?? panel.screen ?? NSScreen.main)?.visibleFrame
-        let maxHeight = max(260, (visible?.height ?? 860) - 16)
+        let maxHeight = max(260, (visible?.height ?? 860) - 24)
+        if abs(panelLayoutState.maxContentHeight - maxHeight) >= 0.5 {
+            panelLayoutState.maxContentHeight = maxHeight
+        }
+        hosting.view.layoutSubtreeIfNeeded()
+
         let newHeight = min(maxHeight, max(240, ceil(hosting.view.fittingSize.height)))
 
         var frame = panel.frame

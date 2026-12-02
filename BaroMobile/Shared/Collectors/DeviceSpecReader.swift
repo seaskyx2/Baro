@@ -46,8 +46,48 @@ public enum DeviceSpecReader {
             totalCoreCount: totalCores,
             maxRefreshRateHz: maxRefreshRateHz,
             screenResolutionText: screenResolutionText,
-            isSimulator: isSim
+            isSimulator: isSim,
+            biometryKind: inferBiometryKind(for: effectiveMachine, modelName: mapped.model)
         )
+    }
+
+    /// 纯静态机型表推导生物识别硬件能力（无需引入 LocalAuthentication 框架，零 ITMS-90683 风险）
+    public static func inferBiometryKind(for identifier: String, modelName: String) -> MobileBiometryKind {
+        let lowerID = identifier.lowercased()
+        let lowerModel = modelName.lowercased()
+
+        if lowerID.hasPrefix("realitydevice") || lowerModel.contains("vision") {
+            return .opticID
+        }
+        if lowerID.hasPrefix("iphone") {
+            // iPhone SE (第 1/2/3 代) 及 iPhone 8/7/6 等带 Home 键机型使用 Touch ID
+            if lowerModel.contains("iphone se")
+                || ["iphone14,6", "iphone12,8", "iphone8,4"].contains(lowerID) {
+                return .touchID
+            }
+            if let majorStr = lowerID.dropFirst("iphone".count).split(separator: ",").first,
+               let major = Int(majorStr) {
+                if major <= 10 && !["iphone10,3", "iphone10,6"].contains(lowerID) {
+                    return .touchID
+                }
+                return .faceID
+            }
+            return .faceID
+        }
+        if lowerID.hasPrefix("ipad") {
+            // iPad Air / iPad mini / 标准 iPad 使用 Touch ID；iPad Pro (2018+) 使用 Face ID
+            if lowerModel.contains("ipad pro")
+                || ["ipad17,1", "ipad17,2", "ipad17,3", "ipad17,4",
+                    "ipad16,3", "ipad16,4", "ipad16,5", "ipad16,6",
+                    "ipad14,3", "ipad14,4", "ipad14,5", "ipad14,6",
+                    "ipad13,4", "ipad13,5", "ipad13,6", "ipad13,7", "ipad13,8", "ipad13,9", "ipad13,10", "ipad13,11",
+                    "ipad8,1", "ipad8,2", "ipad8,3", "ipad8,4", "ipad8,5", "ipad8,6", "ipad8,7", "ipad8,8",
+                    "ipad8,9", "ipad8,10", "ipad8,11", "ipad8,12"].contains(lowerID) {
+                return .faceID
+            }
+            return .touchID
+        }
+        return .none
     }
 
     private static func detectGPUFamily(_ device: MTLDevice?) -> String {

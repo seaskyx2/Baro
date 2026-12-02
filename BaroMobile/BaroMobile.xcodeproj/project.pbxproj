@@ -25,6 +25,7 @@
 		3B684F9AAF3450E1E6F371DA /* MobileVisualComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */; };
 		72B6D4054785536A122046F7 /* BaroMobileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */; };
 		6EF534EF552AB65F8130C1BC /* MobileBarometerCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */; };
+		977AC18723250734A13991D5 /* MobileDisplayFPSProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62CDCC717FF51AAA5878662B /* App/Collectors/MobileDisplayFPSProbe.swift */; };
 		D37B11154AD547EEED15DB56 /* MobileMediaDisplayCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */; };
 		9DA3DFA03D18EDAD297D754C /* MobileMotionSensorCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */; };
 		E9EC8ACA456E12FE88E4E5F2 /* BaroLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */; };
@@ -72,7 +73,11 @@
 		D4848A9B40C27B8D1114A0A0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A108B925B07EBB106C64BF5F /* WidgetKit.framework */; };
 		2F7368FF1AA3C39B93E1BDAF /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F3A8234644CE55542881B8A /* CoreMotion.framework */; };
 		B631C96A0EA065E52EF7CAE6 /* CoreTelephony.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8C15599070ED077C947613F5 /* CoreTelephony.framework */; };
+		B3C6DFDF3B393BDB11102979 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0E87759FD95DA7546170FE5 /* CoreMedia.framework */; };
 		2F29F89E3387519C36EDF0CB /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */; };
+		BF6EEF5BD66F6DA1D738C194 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C0C3D095D379F5E8481EC18 /* VideoToolbox.framework */; };
+		56AE518B6E8399A45966D09C /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A24BC1BF44F0926C77FF7538 /* GameController.framework */; };
+		D89A410A4BE52105FA107884 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E123A03FB99BD90F1E3A084 /* QuartzCore.framework */; };
 		A6921C7BA7AEF922FEB76E53 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 627C2465CB248F60AB4080A6 /* ActivityKit.framework */; };
 		0F77ACE55A4003A5CFAA05F1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A108B925B07EBB106C64BF5F /* WidgetKit.framework */; };
 		7EE3AF23E469574EE60AA832 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EAEF120F7C7D5320CC5610E6 /* SwiftUI.framework */; };
@@ -135,6 +140,7 @@
 		9EEABCDCBD5961993281EE7E /* Shared/UI/MobileVisualComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileVisualComponents.swift"; path = "Shared/UI/MobileVisualComponents.swift"; sourceTree = "<group>"; };
 		9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroMobileApp.swift"; path = "App/BaroMobileApp.swift"; sourceTree = "<group>"; };
 		C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileBarometerCollector.swift"; path = "App/Collectors/MobileBarometerCollector.swift"; sourceTree = "<group>"; };
+		62CDCC717FF51AAA5878662B /* App/Collectors/MobileDisplayFPSProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileDisplayFPSProbe.swift"; path = "App/Collectors/MobileDisplayFPSProbe.swift"; sourceTree = "<group>"; };
 		1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMediaDisplayCollector.swift"; path = "App/Collectors/MobileMediaDisplayCollector.swift"; sourceTree = "<group>"; };
 		95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMotionSensorCollector.swift"; path = "App/Collectors/MobileMotionSensorCollector.swift"; sourceTree = "<group>"; };
 		3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BaroLiveActivityManager.swift"; path = "App/Coordinator/BaroLiveActivityManager.swift"; sourceTree = "<group>"; };
@@ -166,7 +172,11 @@
 		A108B925B07EBB106C64BF5F /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		7F3A8234644CE55542881B8A /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
 		8C15599070ED077C947613F5 /* CoreTelephony.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreTelephony.framework; path = System/Library/Frameworks/CoreTelephony.framework; sourceTree = SDKROOT; };
+		C0E87759FD95DA7546170FE5 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
 		FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		6C0C3D095D379F5E8481EC18 /* VideoToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
+		A24BC1BF44F0926C77FF7538 /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = System/Library/Frameworks/GameController.framework; sourceTree = SDKROOT; };
+		0E123A03FB99BD90F1E3A084 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		627C2465CB248F60AB4080A6 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
 		70A87B7839DCE84F216936F6 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -183,7 +193,11 @@
 				D4848A9B40C27B8D1114A0A0 /* WidgetKit.framework in Frameworks */,
 				2F7368FF1AA3C39B93E1BDAF /* CoreMotion.framework in Frameworks */,
 				B631C96A0EA065E52EF7CAE6 /* CoreTelephony.framework in Frameworks */,
+				B3C6DFDF3B393BDB11102979 /* CoreMedia.framework in Frameworks */,
 				2F29F89E3387519C36EDF0CB /* AVFoundation.framework in Frameworks */,
+				BF6EEF5BD66F6DA1D738C194 /* VideoToolbox.framework in Frameworks */,
+				56AE518B6E8399A45966D09C /* GameController.framework in Frameworks */,
+				D89A410A4BE52105FA107884 /* QuartzCore.framework in Frameworks */,
 				A6921C7BA7AEF922FEB76E53 /* ActivityKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -252,6 +266,7 @@
 			children = (
 				9F1DCB7F830B9B0A9CC1E1D0 /* App/BaroMobileApp.swift */,
 				C9EF96819CEE1EC77C8DA289 /* App/Collectors/MobileBarometerCollector.swift */,
+				62CDCC717FF51AAA5878662B /* App/Collectors/MobileDisplayFPSProbe.swift */,
 				1E7ED08AF3D2E00F158F219E /* App/Collectors/MobileMediaDisplayCollector.swift */,
 				95D1E40AFE01ACF543B03A1C /* App/Collectors/MobileMotionSensorCollector.swift */,
 				3E0D35122DD3B87D7F472528 /* App/Coordinator/BaroLiveActivityManager.swift */,
@@ -303,7 +318,11 @@
 				A108B925B07EBB106C64BF5F /* WidgetKit.framework */,
 				7F3A8234644CE55542881B8A /* CoreMotion.framework */,
 				8C15599070ED077C947613F5 /* CoreTelephony.framework */,
+				C0E87759FD95DA7546170FE5 /* CoreMedia.framework */,
 				FE4E37A27D7EDDD937E022DA /* AVFoundation.framework */,
+				6C0C3D095D379F5E8481EC18 /* VideoToolbox.framework */,
+				A24BC1BF44F0926C77FF7538 /* GameController.framework */,
+				0E123A03FB99BD90F1E3A084 /* QuartzCore.framework */,
 				627C2465CB248F60AB4080A6 /* ActivityKit.framework */,
 				70A87B7839DCE84F216936F6 /* AppIntents.framework */,
 			);
@@ -447,6 +466,7 @@
 				3B684F9AAF3450E1E6F371DA /* MobileVisualComponents.swift in Sources */,
 				72B6D4054785536A122046F7 /* BaroMobileApp.swift in Sources */,
 				6EF534EF552AB65F8130C1BC /* MobileBarometerCollector.swift in Sources */,
+				977AC18723250734A13991D5 /* MobileDisplayFPSProbe.swift in Sources */,
 				D37B11154AD547EEED15DB56 /* MobileMediaDisplayCollector.swift in Sources */,
 				9DA3DFA03D18EDAD297D754C /* MobileMotionSensorCollector.swift in Sources */,
 				E9EC8ACA456E12FE88E4E5F2 /* BaroLiveActivityManager.swift in Sources */,

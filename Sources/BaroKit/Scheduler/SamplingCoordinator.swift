@@ -131,7 +131,9 @@ public final class SamplingCoordinator: ObservableObject {
                 language: lang
             )
             await MainActor.run {
-                completion(snap, health)
+                var enrichedSnap = snap
+                enrichedSnap.hardwareMedia.displays = self.enrichDisplaysWithNSScreen(snap.hardwareMedia.displays)
+                completion(enrichedSnap, health)
             }
         }
     }
@@ -336,6 +338,7 @@ public final class SamplingCoordinator: ObservableObject {
             ? (settings.showBatteryPowerCard || settings.enableLowBatteryAlert)
             : settings.enableLowBatteryAlert
         let sampleProcs = hot && (settings.showTopAppsSection || style == .breathingDot)
+        let sampleHardwareMedia = hot && (settings.showHardwareStatusStrip || settings.showBatteryPowerCard)
 
         // 「灵动圆环」仅在亮屏且高压态时于冷态做节流进程采样
         let needColdProcs = !hot && !isDisplayAsleep && style == .breathingDot && latestHealthSummary.level == .elevated
@@ -364,7 +367,8 @@ public final class SamplingCoordinator: ObservableObject {
                     includeBattery: sampleBattery,
                     includeSiliconPower: samplePower,
                     includeThermal: sampleThermal,
-                    includeProcesses: sampleProcs
+                    includeProcesses: sampleProcs,
+                    includeHardwareMedia: sampleHardwareMedia
                 )
             } else {
                 nextSnapshot = capturedEngine.sampleCold(
@@ -393,7 +397,11 @@ public final class SamplingCoordinator: ObservableObject {
         }
     }
 
-    private func applySnapshot(_ next: SystemSnapshot, mask: SampledMask, isHot: Bool) {
+    private func applySnapshot(_ rawNext: SystemSnapshot, mask: SampledMask, isHot: Bool) {
+        var next = rawNext
+        if isHot && !next.hardwareMedia.displays.isEmpty {
+            next.hardwareMedia.displays = enrichDisplaysWithNSScreen(next.hardwareMedia.displays)
+        }
         latestSnapshot = next
 
         // 仅向本轮实际采样的历史缓冲区追加读数，杜绝未采样模块用旧值污染折线图
@@ -434,6 +442,28 @@ public final class SamplingCoordinator: ObservableObject {
 
         if isHot || hasAnyAlertEnabled {
             evaluateAlertsIfEnabled(next)
+        }
+    }
+
+    private func enrichDisplaysWithNSScreen(_ displays: [DisplayHardwareInfo]) -> [DisplayHardwareInfo] {
+        var screenByDisplayID: [UInt32: NSScreen] = [:]
+        for screen in NSScreen.screens {
+            if let num = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+                screenByDisplayID[num.uint32Value] = screen
+            }
+        }
+        return displays.map { item in
+            guard let screen = screenByDisplayID[item.id] else { return item }
+            var enriched = item
+            if !screen.localizedName.isEmpty {
+                enriched.name = screen.localizedName
+            }
+            if enriched.refreshRateHz <= 0 {
+                enriched.refreshRateHz = Double(screen.maximumFramesPerSecond)
+            }
+            enriched.currentEDRHeadroom = Double(screen.maximumExtendedDynamicRangeColorComponentValue)
+            enriched.potentialEDRHeadroom = Double(screen.maximumPotentialExtendedDynamicRangeColorComponentValue)
+            return enriched
         }
     }
 
