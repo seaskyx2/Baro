@@ -17,8 +17,8 @@ Baro (both macOS and `BaroMobile` for iOS/iPadOS) is designed as a **pure read-o
 
 | Edition / Version | Supported |
 | :--- | :---: |
-| macOS (`1.5.x`) | ✅ |
-| macOS (`< 1.5.0`) | ⚠️ Upgrade to latest release |
+| macOS (`1.6.x`) | ✅ |
+| macOS (`< 1.6.0`) | ⚠️ Upgrade to latest release |
 | iOS / iPadOS (`BaroMobile` `1.0.x`) | ✅ |
 
 ## Reporting a Vulnerability

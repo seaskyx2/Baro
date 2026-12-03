@@ -2,7 +2,7 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-03
 
 ### Added
 - **macOS Hardware & Power Readouts**:

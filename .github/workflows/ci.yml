@@ -39,6 +39,7 @@ jobs:
 
   mobile-build-and-audit:
     name: BaroMobile Build, Tests & Privacy Gate
+    needs: macos-test-and-audit
     runs-on: macos-26
 
     steps:
