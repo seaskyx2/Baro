@@ -322,6 +322,14 @@ public enum PowerSourceKind: String, Codable, Sendable, Equatable {
     case internalBattery
 }
 
+public enum PowerFlowMode: String, Sendable, Equatable {
+    case charging
+    case bypass
+    case assisting
+    case discharging
+    case desktopAC
+}
+
 public struct BatteryPowerSnapshot: Sendable, Equatable {
     public var hasInternalBattery: Bool
     public var chargePercent: Double
@@ -335,8 +343,23 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
     public var adapterWatts: Int?
     public var adapterVoltageVolts: Double?
     public var adapterCurrentAmps: Double?
+    public var adapterInputWatts: Double?
+    public var systemLoadWatts: Double?
+    public var isRealTimePowerFlow: Bool
     public var powerSource: PowerSourceKind
     public var peripherals: [HIDPeripheralBattery]
+
+    public var powerFlowMode: PowerFlowMode {
+        guard hasInternalBattery else { return .desktopAC }
+        guard isPluggedIn else { return .discharging }
+        if powerWatts < -0.5 {
+            return .assisting
+        }
+        if isCharging || powerWatts >= 0.5 {
+            return .charging
+        }
+        return .bypass
+    }
 
     public static let empty = BatteryPowerSnapshot(
         hasInternalBattery: false,
@@ -351,6 +374,9 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         adapterWatts: nil,
         adapterVoltageVolts: nil,
         adapterCurrentAmps: nil,
+        adapterInputWatts: nil,
+        systemLoadWatts: nil,
+        isRealTimePowerFlow: false,
         powerSource: .acPower,
         peripherals: []
     )
@@ -370,6 +396,9 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
             adapterWatts: 70,
             adapterVoltageVolts: 20.0,
             adapterCurrentAmps: 3.5,
+            adapterInputWatts: 54.8,
+            systemLoadWatts: 12.2,
+            isRealTimePowerFlow: true,
             powerSource: .powerAdapter,
             peripherals: peripherals.isEmpty ? [
                 HIDPeripheralBattery(name: "Magic Mouse", percent: 86),
@@ -391,6 +420,9 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         adapterWatts: Int?,
         adapterVoltageVolts: Double? = nil,
         adapterCurrentAmps: Double? = nil,
+        adapterInputWatts: Double? = nil,
+        systemLoadWatts: Double? = nil,
+        isRealTimePowerFlow: Bool = false,
         powerSource: PowerSourceKind,
         peripherals: [HIDPeripheralBattery]
     ) {
@@ -406,6 +438,9 @@ public struct BatteryPowerSnapshot: Sendable, Equatable {
         self.adapterWatts = adapterWatts
         self.adapterVoltageVolts = adapterVoltageVolts
         self.adapterCurrentAmps = adapterCurrentAmps
+        self.adapterInputWatts = adapterInputWatts
+        self.systemLoadWatts = systemLoadWatts
+        self.isRealTimePowerFlow = isRealTimePowerFlow
         self.powerSource = powerSource
         self.peripherals = peripherals
     }

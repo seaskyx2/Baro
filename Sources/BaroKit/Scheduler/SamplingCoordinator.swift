@@ -50,6 +50,7 @@ public final class SamplingCoordinator: ObservableObject {
     private var isDisplayAsleep = false
     private var coldProcessSamplingActive = false
     private nonisolated(unsafe) var workspaceObservers: [NSObjectProtocol] = []
+    private var powerSourceMonitor: PowerSourceChangeMonitor?
     private var settingsCancellables = Set<AnyCancellable>()
     private var lastAlertDates: [String: Date] = [:]
     private var inFlightAlertKeys = Set<String>()
@@ -63,6 +64,7 @@ public final class SamplingCoordinator: ObservableObject {
         )
         self.healthSummary = self.latestHealthSummary
         registerSleepNotifications()
+        registerPowerSourceMonitor()
         observeSettingsChanges()
     }
 
@@ -94,6 +96,7 @@ public final class SamplingCoordinator: ObservableObject {
         sampleGeneration &+= 1
         coldProcessSamplingActive = false
         if open {
+            engine.invalidateBatteryCache()
             snapshot = latestSnapshot
             healthSummary = latestHealthSummary
             syncHistoryBuffersToPublished()
@@ -249,6 +252,22 @@ public final class SamplingCoordinator: ObservableObject {
         isDisplayAsleep = true
         // 若用户开启了高温/内存/低磁盘等告警，息屏跑任务期间降频至 15 秒后台巡检；否则完全停表省电
         scheduleNextCycle(immediate: false)
+    }
+
+    private func registerPowerSourceMonitor() {
+        powerSourceMonitor = PowerSourceChangeMonitor { [weak self] in
+            Task { @MainActor in
+                self?.handlePowerSourceChanged()
+            }
+        }
+    }
+
+    private func handlePowerSourceChanged() {
+        engine.invalidateBatteryCache()
+        guard !shouldPauseAllSampling else { return }
+        if isPanelOpen || settings.enableLowBatteryAlert {
+            triggerSample()
+        }
     }
 
     private func handleDisplayWake() {

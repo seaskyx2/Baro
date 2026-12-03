@@ -63,7 +63,17 @@ struct BaroMain {
         }
         print("SleepLock  : \(snap.sleepBlockers.isEmpty ? "None" : snap.sleepBlockers.map { "\($0.processName) (\($0.assertionType))" }.joined(separator: ", "))")
         let sourceLabel = BaroL10n.powerSourceTitle(snap.batteryPower.powerSource, lang: .en)
-        print("Power/Batt : InternalBattery=\(snap.batteryPower.hasInternalBattery) | Source=\(sourceLabel) | HID Peripherals=\(snap.batteryPower.peripherals.count)")
+        let bp = snap.batteryPower
+        let inFlow = bp.adapterInputWatts.map { String(format: "%.1fW", $0) } ?? "--"
+        let sysFlow = bp.systemLoadWatts.map { String(format: "%.1fW", $0) } ?? "--"
+        let flowSummary: String
+        if bp.hasInternalBattery {
+            let batFlow = String(format: "%@%.1fW", bp.powerWatts >= 0 ? "+" : "", bp.powerWatts)
+            flowSummary = "In \(inFlow) -> Sys \(sysFlow) | Bat \(batFlow)"
+        } else {
+            flowSummary = "In \(inFlow) -> Sys \(sysFlow)"
+        }
+        print("Power/Batt : InternalBattery=\(bp.hasInternalBattery) | Source=\(sourceLabel) | Flow=(\(flowSummary), \(bp.isRealTimePowerFlow ? "SMC" : "Gauge")) | HID Peripherals=\(bp.peripherals.count)")
         if snap.siliconPower.isAvailable {
             print(String(
                 format: "IOReport   : Package %.2fW (CPU %.2fW / GPU %.2fW / ANE %.2fW / DRAM %.2fW) | GPU %.1f%%",

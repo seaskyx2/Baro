@@ -3,6 +3,22 @@ import Foundation
 import IOKit
 import os
 
+public struct SMCPowerFlowReading: Sendable, Equatable {
+    public var adapterInputWatts: Double?
+    public var systemLoadWatts: Double?
+    public var batteryNetWatts: Double?
+
+    public init(
+        adapterInputWatts: Double? = nil,
+        systemLoadWatts: Double? = nil,
+        batteryNetWatts: Double? = nil
+    ) {
+        self.adapterInputWatts = adapterInputWatts
+        self.systemLoadWatts = systemLoadWatts
+        self.batteryNetWatts = batteryNetWatts
+    }
+}
+
 /// 纯只读温度与风扇采集器：
 /// 1. 优先通过 IOHIDEventSystemClient 读取 Apple Silicon 温度传感器（带 M4 休眠核异常值滤波）
 /// 2. 通过只读 AppleSMC 接口读取风扇 RPM 及温度键补充/兜底（绝不包含任何写入命令）
@@ -47,6 +63,12 @@ public final class ThermalFanCollector: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return smcReader.readSystemPowerWatts()
+    }
+
+    public func readPowerFlow() -> SMCPowerFlowReading {
+        lock.lock()
+        defer { lock.unlock() }
+        return smcReader.readPowerFlow()
     }
 
     public func sample() -> ThermalFanSnapshot {
@@ -293,6 +315,136 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
         return nil
     }
 
+    public func readPowerFlow() -> SMCPowerFlowReading {
+        clientLock.lock()
+        defer { clientLock.unlock() }
+
+        guard connection != 0 else { return SMCPowerFlowReading() }
+
+        let adapterInput: Double? = {
+            if let value = readNumericValue(forKey: "PDTR"), value.isFinite, value >= 0.0 && value <= 300.0 {
+                return value
+            }
+            return nil
+        }()
+
+        let systemLoad: Double? = {
+            for key in ["PSTR", "PHPC"] {
+                if let value = readNumericValue(forKey: key), value.isFinite, value >= 0.1 && value <= 300.0 {
+                    return value
+                }
+            }
+            return nil
+        }()
+
+        let batteryNet: Double? = {
+            guard let vRaw = readRawKey(forKey: "B0AV"),
+                  let cRaw = readRawKey(forKey: "B0AC") else {
+                return nil
+            }
+            return Self.decodeBatteryDirectWatts(
+                voltageBytes: vRaw.bytes,
+                voltageType: vRaw.dataType,
+                currentBytes: cRaw.bytes,
+                currentType: cRaw.dataType
+            )
+        }()
+
+        return SMCPowerFlowReading(
+            adapterInputWatts: adapterInput,
+            systemLoadWatts: systemLoad,
+            batteryNetWatts: batteryNet
+        )
+    }
+
+    /// 解析电池实时电压（B0AV，mV 或 V）与电流（B0AC，mA 或 A），自动识别 Apple Silicon 小端 / Intel 大端字节序
+    public static func decodeBatteryDirectWatts(
+        voltageBytes: [UInt8],
+        voltageType: UInt32,
+        currentBytes: [UInt8],
+        currentType: UInt32,
+        preferLittleEndian: Bool = {
+            #if arch(arm64)
+            return true
+            #else
+            return false
+            #endif
+        }()
+    ) -> Double? {
+        let vTypeStr = fourCCToString(voltageType)
+        let cTypeStr = fourCCToString(currentType)
+
+        func decode16Unsigned(_ bytes: [UInt8], littleEndian: Bool) -> UInt16? {
+            guard bytes.count >= 2 else { return nil }
+            return littleEndian
+                ? UInt16(bytes[0]) | (UInt16(bytes[1]) << 8)
+                : (UInt16(bytes[0]) << 8) | UInt16(bytes[1])
+        }
+
+        func decode16Signed(_ bytes: [UInt8], littleEndian: Bool) -> Int16? {
+            guard let raw = decode16Unsigned(bytes, littleEndian: littleEndian) else { return nil }
+            return Int16(bitPattern: raw)
+        }
+
+        let voltageMV: Double
+        let matchedLittleEndian: Bool
+
+        if vTypeStr == "flt " {
+            guard let val = decodeSMCValue(bytes: voltageBytes, dataType: voltageType, dataSize: UInt32(voltageBytes.count)),
+                  val.isFinite else {
+                return nil
+            }
+            let mv = val > 100.0 ? val : val * 1_000.0
+            guard (6_000.0...22_000.0).contains(mv) else { return nil }
+            voltageMV = mv
+            matchedLittleEndian = preferLittleEndian
+        } else if vTypeStr == "ui16" || vTypeStr == "si16" {
+            let candidates = preferLittleEndian ? [true, false] : [false, true]
+            var foundMV: Double?
+            var foundLE = preferLittleEndian
+            for le in candidates {
+                guard let rawV = (vTypeStr == "si16"
+                    ? decode16Signed(voltageBytes, littleEndian: le).map { Double($0) }
+                    : decode16Unsigned(voltageBytes, littleEndian: le).map { Double($0) }) else {
+                    continue
+                }
+                if (6_000.0...22_000.0).contains(rawV) {
+                    foundMV = rawV
+                    foundLE = le
+                    break
+                }
+            }
+            guard let mv = foundMV else { return nil }
+            voltageMV = mv
+            matchedLittleEndian = foundLE
+        } else {
+            return nil
+        }
+
+        let currentMA: Double
+        if cTypeStr == "flt " {
+            guard let val = decodeSMCValue(bytes: currentBytes, dataType: currentType, dataSize: UInt32(currentBytes.count)),
+                  val.isFinite else {
+                return nil
+            }
+            let ma = abs(val) <= 25.0 ? val * 1_000.0 : val
+            guard abs(ma) <= 15_000.0 else { return nil }
+            currentMA = ma
+        } else if cTypeStr == "si16" || cTypeStr == "ui16" {
+            guard let signed = decode16Signed(currentBytes, littleEndian: matchedLittleEndian) else {
+                return nil
+            }
+            let ma = Double(signed)
+            guard abs(ma) <= 15_000.0 else { return nil }
+            currentMA = ma
+        } else {
+            return nil
+        }
+
+        let watts = (voltageMV * currentMA) / 1_000_000.0
+        return watts.isFinite ? watts : nil
+    }
+
     public func readKnownTemperatureKeys() -> [ThermalSensorReading] {
         clientLock.lock()
         defer { clientLock.unlock() }
@@ -326,6 +478,10 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
             guard dataSize >= 2, bytes.count >= 2 else { return nil }
             let raw = Int16(bitPattern: (UInt16(bytes[0]) << 8) | UInt16(bytes[1]))
             decoded = Double(raw) / 256.0
+        case "si16":
+            guard dataSize >= 2, bytes.count >= 2 else { return nil }
+            let raw = Int16(bitPattern: (UInt16(bytes[0]) << 8) | UInt16(bytes[1]))
+            decoded = Double(raw)
         case "ui8 ":
             guard dataSize >= 1, bytes.count >= 1 else { return nil }
             decoded = Double(bytes[0])
@@ -358,7 +514,7 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
         }
     }
 
-    private func readNumericValue(forKey keyStr: String) -> Double? {
+    private func readRawKey(forKey keyStr: String) -> (bytes: [UInt8], dataType: UInt32, dataSize: UInt32)? {
         guard let keyCode = stringToFourCC(keyStr) else { return nil }
         guard let info = readKeyInfo(forKeyCode: keyCode), info.dataSize > 0 else { return nil }
 
@@ -372,8 +528,14 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
             return nil
         }
 
-        let bytes = withUnsafeBytes(of: output.bytes) { Array($0) }
-        return Self.decodeSMCValue(bytes: bytes, dataType: info.dataType, dataSize: info.dataSize)
+        let count = min(32, Int(info.dataSize))
+        let bytes = withUnsafeBytes(of: output.bytes) { Array($0.prefix(count)) }
+        return (bytes: bytes, dataType: info.dataType, dataSize: info.dataSize)
+    }
+
+    private func readNumericValue(forKey keyStr: String) -> Double? {
+        guard let raw = readRawKey(forKey: keyStr) else { return nil }
+        return Self.decodeSMCValue(bytes: raw.bytes, dataType: raw.dataType, dataSize: raw.dataSize)
     }
 
     /// 支持负向缓存的通用键值查询辅助函数（抽离供单元测试验证零重复查询）

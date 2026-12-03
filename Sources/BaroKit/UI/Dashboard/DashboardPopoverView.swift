@@ -95,7 +95,8 @@ public struct DashboardPopoverView: View {
         .onChange(of: expandedHardwareStrip) { _, _ in onLayoutChanged() }
         .onChange(of: cards.map(\.id)) { _, _ in onLayoutChanged() }
         .onChange(of: coordinator.snapshot.hardwareMedia.usbDevices.isEmpty) { _, isEmpty in
-            if isEmpty && expandedBattery {
+            let canShowBatteryFlow = coordinator.snapshot.batteryPower.hasInternalBattery || settings.previewLaptopBatteryOnDesktop
+            if isEmpty && !canShowBatteryFlow && expandedBattery {
                 expandedBattery = false
             }
         }

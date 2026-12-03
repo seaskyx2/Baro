@@ -233,10 +233,19 @@ final class BaroCoreTests: XCTestCase {
         XCTAssertEqual(parsed.powerWatts, -9.0, accuracy: 0.01)
         XCTAssertEqual(parsed.temperatureCelsius ?? 0, 30.5, accuracy: 0.01)
         XCTAssertEqual(parsed.cycleCount, 48)
-        XCTAssertEqual(parsed.adapterWatts, 70)
-        XCTAssertEqual(parsed.adapterVoltageVolts ?? 0, 20.0, accuracy: 0.01)
-        XCTAssertEqual(parsed.adapterCurrentAmps ?? 0, 3.5, accuracy: 0.01)
+        // 未插电时严格过滤可能残留的 AdapterDetails
+        XCTAssertNil(parsed.adapterWatts)
         XCTAssertEqual(parsed.powerSource, .internalBattery)
+
+        var pluggedProps = props
+        pluggedProps["ExternalConnected"] = true
+        pluggedProps["IsCharging"] = true
+        pluggedProps["InstantAmperage"] = Int64(1500)
+        let pluggedParsed = BatteryPowerCollector.parseSmartBatteryProperties(pluggedProps)
+        XCTAssertEqual(pluggedParsed.adapterWatts, 70)
+        XCTAssertEqual(pluggedParsed.adapterVoltageVolts ?? 0, 20.0, accuracy: 0.01)
+        XCTAssertEqual(pluggedParsed.adapterCurrentAmps ?? 0, 3.5, accuracy: 0.01)
+        XCTAssertEqual(pluggedParsed.powerSource, .powerAdapter)
 
         let desktopProps: [String: Any] = [
             "BatteryInstalled": false,
@@ -252,6 +261,7 @@ final class BaroCoreTests: XCTestCase {
 
         let lowCurrentProps: [String: Any] = [
             "BatteryInstalled": true,
+            "ExternalConnected": true,
             "MaxCapacity": 5000,
             "AppleRawCurrentCapacity": 4950,
             "AppleRawMaxCapacity": 5000,
@@ -260,6 +270,126 @@ final class BaroCoreTests: XCTestCase {
         let lowCurrentParsed = BatteryPowerCollector.parseSmartBatteryProperties(lowCurrentProps)
         XCTAssertEqual(lowCurrentParsed.adapterVoltageVolts ?? 0, 5.0, accuracy: 0.01)
         XCTAssertEqual(lowCurrentParsed.adapterCurrentAmps ?? 0, 0.05, accuracy: 0.001)
+    }
+
+    func testSMCPowerFlowAndUnplugConsistency() {
+        func fourCC(_ s: String) -> UInt32 {
+            let b = Array(s.utf8)
+            return (UInt32(b[0]) << 24) | (UInt32(b[1]) << 16) | (UInt32(b[2]) << 8) | UInt32(b[3])
+        }
+
+        // 1) si16 SMC 基础解码 & 电池直读功率（arm64 小端 + Intel 大端）
+        let negSi16Bytes: [UInt8] = [0xFC, 0x18] // -1000 big-endian
+        XCTAssertEqual(
+            ReadOnlySMCClient.decodeSMCValue(bytes: negSi16Bytes, dataType: fourCC("si16"), dataSize: 2) ?? 0,
+            -1000.0,
+            accuracy: 0.01
+        )
+
+        // Apple Silicon 小端：12000 mV (0x2EE0 -> E0 2E), -750 mA (0xFD12 -> 12 FD) => -9.0 W
+        let leWatts = ReadOnlySMCClient.decodeBatteryDirectWatts(
+            voltageBytes: [0xE0, 0x2E],
+            voltageType: fourCC("ui16"),
+            currentBytes: [0x12, 0xFD],
+            currentType: fourCC("si16"),
+            preferLittleEndian: true
+        )
+        XCTAssertEqual(leWatts ?? 0, -9.0, accuracy: 0.01)
+
+        // Intel 大端：12000 mV (2E E0), +1500 mA (05 DC) => +18.0 W
+        let beWatts = ReadOnlySMCClient.decodeBatteryDirectWatts(
+            voltageBytes: [0x2E, 0xE0],
+            voltageType: fourCC("ui16"),
+            currentBytes: [0x05, 0xDC],
+            currentType: fourCC("si16"),
+            preferLittleEndian: false
+        )
+        XCTAssertEqual(beWatts ?? 0, 18.0, accuracy: 0.01)
+
+        // 2) 回归：拔掉电源线瞬间 ExternalConnected=false，但 AppleSmartBattery 仍滞后残留 +18.0W 与 70W 适配器
+        let staleUnplugProps: [String: Any] = [
+            "BatteryInstalled": true,
+            "AppleRawCurrentCapacity": 4000,
+            "AppleRawMaxCapacity": 4800,
+            "ExternalConnected": false,
+            "IsCharging": true,
+            "Voltage": 12000,
+            "InstantAmperage": Int64(1500),
+            "AdapterDetails": ["Watts": 70, "AdapterVoltage": 20000, "Current": 3500]
+        ]
+
+        let liveUnplug = BatteryPowerCollector.parseSmartBatteryProperties(
+            staleUnplugProps,
+            smcPowerFlow: SMCPowerFlowReading(adapterInputWatts: 0.0, systemLoadWatts: 7.4, batteryNetWatts: nil)
+        )
+        XCTAssertFalse(liveUnplug.isPluggedIn)
+        XCTAssertFalse(liveUnplug.isCharging)
+        XCTAssertNil(liveUnplug.adapterWatts)
+        XCTAssertNil(liveUnplug.adapterInputWatts)
+        XCTAssertEqual(liveUnplug.systemLoadWatts ?? 0, 7.4, accuracy: 0.01)
+        XCTAssertEqual(liveUnplug.powerWatts, -7.4, accuracy: 0.01)
+        XCTAssertEqual(liveUnplug.powerFlowMode, .discharging)
+        XCTAssertTrue(liveUnplug.isRealTimePowerFlow)
+
+        // 即使无 SMC 数据，也绝不能展示滞后的正数 +18.0W
+        let fallbackUnplug = BatteryPowerCollector.parseSmartBatteryProperties(staleUnplugProps)
+        XCTAssertLessThanOrEqual(fallbackUnplug.powerWatts, 0.0)
+        XCTAssertEqual(fallbackUnplug.powerFlowMode, .discharging)
+
+        // 3) 插电状态三模态校验：充电中 / 电源直供 / 高负载联合供电
+        let chargingSnap = BatteryPowerCollector.parseSmartBatteryProperties(
+            [
+                "BatteryInstalled": true,
+                "AppleRawCurrentCapacity": 3200,
+                "AppleRawMaxCapacity": 4800,
+                "ExternalConnected": true,
+                "IsCharging": true,
+                "AdapterDetails": ["Watts": 30]
+            ],
+            smcPowerFlow: SMCPowerFlowReading(adapterInputWatts: 30.2, systemLoadWatts: 11.4, batteryNetWatts: 18.0)
+        )
+        XCTAssertEqual(chargingSnap.adapterInputWatts ?? 0, 30.2, accuracy: 0.01)
+        XCTAssertEqual(chargingSnap.systemLoadWatts ?? 0, 11.4, accuracy: 0.01)
+        XCTAssertEqual(chargingSnap.powerWatts, 18.0, accuracy: 0.01)
+        XCTAssertEqual(chargingSnap.powerFlowMode, .charging)
+
+        let bypassSnap = BatteryPowerCollector.parseSmartBatteryProperties(
+            [
+                "BatteryInstalled": true,
+                "AppleRawCurrentCapacity": 3840,
+                "AppleRawMaxCapacity": 4800,
+                "ExternalConnected": true,
+                "IsCharging": false
+            ],
+            smcPowerFlow: SMCPowerFlowReading(adapterInputWatts: 9.2, systemLoadWatts: 9.0, batteryNetWatts: nil)
+        )
+        XCTAssertEqual(bypassSnap.powerWatts, 0.0, accuracy: 0.01)
+        XCTAssertEqual(bypassSnap.powerFlowMode, .bypass)
+
+        let assistSnap = BatteryPowerCollector.parseSmartBatteryProperties(
+            [
+                "BatteryInstalled": true,
+                "AppleRawCurrentCapacity": 3000,
+                "AppleRawMaxCapacity": 4800,
+                "ExternalConnected": true,
+                "IsCharging": false
+            ],
+            smcPowerFlow: SMCPowerFlowReading(adapterInputWatts: 29.0, systemLoadWatts: 38.0, batteryNetWatts: -9.0)
+        )
+        XCTAssertEqual(assistSnap.powerWatts, -9.0, accuracy: 0.01)
+        XCTAssertEqual(assistSnap.powerFlowMode, .assisting)
+
+        // 4) 有符号 64 位 PowerTelemetryData.BatteryPower 负值解析
+        let telemetrySnap = BatteryPowerCollector.parseSmartBatteryProperties([
+            "BatteryInstalled": true,
+            "AppleRawCurrentCapacity": 3500,
+            "AppleRawMaxCapacity": 4800,
+            "ExternalConnected": false,
+            "IsCharging": false,
+            "PowerTelemetryData": ["SystemLoad": 8500, "BatteryPower": NSNumber(value: Int64(-8500))]
+        ])
+        XCTAssertEqual(telemetrySnap.powerWatts, -8.5, accuracy: 0.01)
+        XCTAssertEqual(telemetrySnap.systemLoadWatts ?? 0, 8.5, accuracy: 0.01)
     }
 
     func testHealthAnalyzerThresholdsAndMessages() {

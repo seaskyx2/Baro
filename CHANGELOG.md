@@ -2,6 +2,15 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
+## [1.6.1] - 2026-12-03
+
+### Added
+- **Real-Time AppleSMC Power Flow Telemetry**: Added read-only 1 Hz SMC power flow queries (`PDTR` adapter input, `PSTR`/`PHPC` system load, and auto-endian `B0AV` × `B0AC` net battery flow) plus `PowerFlowMode` state tracking (`charging` / `bypass` / `assisting` / `discharging`) across `BaroCore`, `SnapshotExporter`, and `Baro --probe`.
+- **AlDente-Inspired Power Flow UI**: Upgraded `BatteryPowerCardView` with 4-state status badges, a compact inline Power Flow pill strip (`Adapter → System · Battery`), and an expandable 3-node schematic drawer (`Adapter` → `System` ↔ `Battery`) available on all laptops regardless of attached USB peripherals.
+
+### Fixed
+- **Instant AC Plug/Unplug Refresh & Consistency**: Registered `IOPSNotificationCreateRunLoopSource` (`PowerSourceChangeMonitor`) to immediately invalidate battery cache and trigger sampling on power-source transitions and panel open, tightened hot battery polling throttle from `8s` to `1.5s`, added signed 64-bit decoding for `PowerTelemetryData.BatteryPower`, and enforced physical consistency guards when `ExternalConnected == false` to eliminate stale `+18.0 W` / adapter readouts after unplugging.
+
 ## [1.6.0] - 2026-12-03
 
 ### Added

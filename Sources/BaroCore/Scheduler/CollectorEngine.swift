@@ -119,6 +119,12 @@ public final class CollectorEngine: @unchecked Sendable {
         throttleLock.unlock()
     }
 
+    public func invalidateBatteryCache() {
+        throttleLock.lock()
+        lastBatterySampleAt = nil
+        throttleLock.unlock()
+    }
+
     public func sampleCold(
         previous: SystemSnapshot = .empty,
         needCPU: Bool,
@@ -185,7 +191,9 @@ public final class CollectorEngine: @unchecked Sendable {
         let memSnap = includeMemory ? memory.sample() : .empty
         let netSnap = includeNetwork ? network.sample() : .empty
         let diskSnap = includeDisk ? (bypassThrottle ? disk.sample() : cachedOrFreshDisk(minInterval: 4.0)) : .empty
-        let batSnap = includeBattery ? (bypassThrottle ? batteryPower.sample() : cachedOrFreshBattery(minInterval: 8.0)) : .empty
+        let batSnap = includeBattery
+            ? (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 1.5))
+            : .empty
         let powerSnap = includeSiliconPower
             ? resolveSiliconPower(hasSampledBattery: includeBattery, sampledBattery: batSnap, bypassThrottle: bypassThrottle)
             : .empty
@@ -231,7 +239,7 @@ public final class CollectorEngine: @unchecked Sendable {
             } else {
                 let batSnap = hasSampledBattery
                     ? sampledBattery
-                    : (bypassThrottle ? batteryPower.sample() : cachedOrFreshBattery(minInterval: 10.0))
+                    : (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 10.0))
                 if !batSnap.hasInternalBattery && batSnap.powerWatts > 0 {
                     powerSnap.packageWatts = batSnap.powerWatts
                 }
@@ -289,7 +297,7 @@ public final class CollectorEngine: @unchecked Sendable {
         if let last, now.timeIntervalSince(last) < minInterval {
             return cached
         }
-        let fresh = batteryPower.sample()
+        let fresh = batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow())
         throttleLock.lock()
         lastBatterySampleAt = now
         cachedBatterySnapshot = fresh

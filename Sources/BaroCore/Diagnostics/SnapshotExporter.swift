@@ -67,6 +67,15 @@ public enum SnapshotExporter {
             }
             lines.append("- Adapter PD: \(watts)W\(pdSuffix)")
         }
+        if snapshot.batteryPower.hasInternalBattery || snapshot.batteryPower.adapterInputWatts != nil || snapshot.batteryPower.systemLoadWatts != nil {
+            let bp = snapshot.batteryPower
+            let inText = bp.adapterInputWatts.map { String(format: "%.1fW", $0) } ?? "--"
+            let sysText = bp.systemLoadWatts.map { String(format: "%.1fW", $0) } ?? "--"
+            let batSuffix = bp.hasInternalBattery
+                ? String(format: " | Battery %@%.1fW", bp.powerWatts >= 0 ? "+" : "", bp.powerWatts)
+                : ""
+            lines.append("- Power Flow: Adapter \(inText) -> System \(sysText)\(batSuffix) [\(bp.powerFlowMode.rawValue)] (\(bp.isRealTimePowerFlow ? "SMC" : "Gauge"))")
+        }
 
         lines.append(
             "- Network: ↓ \(ByteFormatter.detailedRate(snapshot.network.downloadBytesPerSec)) | ↑ \(ByteFormatter.detailedRate(snapshot.network.uploadBytesPerSec)) | Session \(ByteFormatter.diskSize(snapshot.network.sessionDownloadBytes + snapshot.network.sessionUploadBytes))"
