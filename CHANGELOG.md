@@ -2,6 +2,16 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
+## [1.6.2] - 2026-12-03
+
+### Changed
+- **Laptop-Adaptive Option B Layout**: On MacBooks (or when "Preview Laptop Battery Card" is enabled on desktops), `DashboardPopoverView` renders an upper 2×2 Compute/Network grid (`CPU`, `Memory`, `Power & GPU`, `Network`) paired with lower full-width `BatteryPowerCardView` (featuring an always-visible 3-node Power Flow schematic alongside the battery ring) and `DiskCardView` (featuring inline NVMe S.M.A.R.T. health, TBW, and power-on/temp telemetry). Desktops default back to the classic 3×2 grid.
+- **Explicit SoC vs. System Total Power Labels**: Clarified `PowerGPUCardView` sublabels (`SoC · CPU ...` vs. `System · GPU ...`) so users can distinguish pure chip power from whole-machine load.
+
+### Fixed
+- **Same-Tick `PSTR` Synchronization**: Unified hot-mode fallback `packageWatts` with `sampledBattery.systemLoadWatts` inside `CollectorEngine.resolveSiliconPower` (while keeping cold-mode menu bar telemetry on fresh `PSTR` independent of the 15s cold battery throttle), eliminating cross-card sampling drift.
+- **S.M.A.R.T. Wide Row Guard**: Hid `0h` power-on hours in `DiskCardView`'s wide layout when the SSD does not report power-on hours.
+
 ## [1.6.1] - 2026-12-03
 
 ### Added

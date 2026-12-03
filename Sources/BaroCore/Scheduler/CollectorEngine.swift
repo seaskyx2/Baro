@@ -169,6 +169,7 @@ public final class CollectorEngine: @unchecked Sendable {
             next.siliconPower = resolveSiliconPower(
                 hasSampledBattery: needBattery,
                 sampledBattery: next.batteryPower,
+                allowSyncedBatteryLoad: false,
                 bypassThrottle: false
             )
         }
@@ -195,7 +196,12 @@ public final class CollectorEngine: @unchecked Sendable {
             ? (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 1.5))
             : .empty
         let powerSnap = includeSiliconPower
-            ? resolveSiliconPower(hasSampledBattery: includeBattery, sampledBattery: batSnap, bypassThrottle: bypassThrottle)
+            ? resolveSiliconPower(
+                hasSampledBattery: includeBattery,
+                sampledBattery: batSnap,
+                allowSyncedBatteryLoad: true,
+                bypassThrottle: bypassThrottle
+            )
             : .empty
         let thermalSnap = includeThermal ? thermalFan.sample() : .empty
         let sleepBlockers = bypassThrottle ? sleepAssertion.sample() : cachedOrFreshSleepBlockers(minInterval: 6.0)
@@ -226,6 +232,7 @@ public final class CollectorEngine: @unchecked Sendable {
     private func resolveSiliconPower(
         hasSampledBattery: Bool,
         sampledBattery: BatteryPowerSnapshot,
+        allowSyncedBatteryLoad: Bool,
         bypassThrottle: Bool
     ) -> AppleSiliconPowerSnapshot {
         var powerSnap = siliconPower.sample()
@@ -234,7 +241,9 @@ public final class CollectorEngine: @unchecked Sendable {
             return powerSnap
         }
         if powerSnap.cpuWatts == 0 && powerSnap.aneWatts == 0 && powerSnap.dramWatts == 0 {
-            if let smcWatts = thermalFan.readSystemPowerWatts() {
+            if allowSyncedBatteryLoad, hasSampledBattery, let syncedLoad = sampledBattery.systemLoadWatts, syncedLoad > 0.1 {
+                powerSnap.packageWatts = syncedLoad
+            } else if let smcWatts = thermalFan.readSystemPowerWatts() {
                 powerSnap.packageWatts = smcWatts
             } else {
                 let batSnap = hasSampledBattery

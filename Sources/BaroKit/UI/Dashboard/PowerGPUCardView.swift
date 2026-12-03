@@ -59,26 +59,34 @@ public struct PowerGPUCardView: View {
                 if power.isAvailable {
                     if power.cpuWatts > 0 || power.aneWatts > 0 || power.dramWatts > 0 {
                         HStack {
-                            Text(String(format: "CPU %.1fW · GPU %.1fW", power.cpuWatts, power.gpuWatts))
+                            Text(BaroL10n.t(
+                                String(format: "芯片 · CPU %.1fW · GPU %.1fW", power.cpuWatts, power.gpuWatts),
+                                String(format: "SoC · CPU %.1fW · GPU %.1fW", power.cpuWatts, power.gpuWatts),
+                                lang: lang
+                            ))
                                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Spacer()
                         }
                         HStack {
                             Text(String(format: "ANE %.1fW · DRAM %.1fW", power.aneWatts, power.dramWatts))
                                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                             Spacer()
                         }
                     } else {
                         HStack {
                             Text(BaroL10n.t(
-                                String(format: "GPU %.2fW · 系统实测", power.gpuWatts),
-                                String(format: "GPU %.2fW · System Total", power.gpuWatts),
+                                String(format: "整机实测 · GPU %.2fW", power.gpuWatts),
+                                String(format: "System · GPU %.2fW", power.gpuWatts),
                                 lang: lang
                             ))
                                 .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                             Spacer()
                         }
                         if let temp = thermal.primaryTemperature {

@@ -3,17 +3,20 @@ import SwiftUI
 
 public struct DiskCardView: View {
     public let disk: DiskSnapshot
+    public let isWideLayout: Bool
     public let lang: ResolvedLanguage
     public let isExpanded: Bool
     public let onToggleExpand: () -> Void
 
     public init(
         disk: DiskSnapshot,
+        isWideLayout: Bool = false,
         lang: ResolvedLanguage,
         isExpanded: Bool,
         onToggleExpand: @escaping () -> Void
     ) {
         self.disk = disk
+        self.isWideLayout = isWideLayout
         self.lang = lang
         self.isExpanded = isExpanded
         self.onToggleExpand = onToggleExpand
@@ -44,41 +47,45 @@ public struct DiskCardView: View {
             }
 
             if let primary {
-                ThinProgressBar(
-                    ratio: primary.usedPercent / 100.0,
-                    tint: spaceBarTint(for: primary),
-                    height: 6.0
-                )
+                if isWideLayout {
+                    wideDiskBody(primary: primary, extraCount: extraCount)
+                } else {
+                    ThinProgressBar(
+                        ratio: primary.usedPercent / 100.0,
+                        tint: spaceBarTint(for: primary),
+                        height: 6.0
+                    )
 
-                HStack(spacing: 4) {
-                    Text(BaroL10n.t("已用 ", "Used ", lang: lang) + ByteFormatter.diskSize(primary.usedBytes))
-                    Spacer()
-                    if extraCount > 0 {
-                        BaroMicroPill(BaroL10n.t("+\(extraCount) 卷", "+\(extraCount) vol", lang: lang))
-                    } else {
-                        Text("\(ByteFormatter.diskSize(primary.totalBytes)) (\(Int(primary.usedPercent.rounded()))%)")
+                    HStack(spacing: 4) {
+                        Text(BaroL10n.t("已用 ", "Used ", lang: lang) + ByteFormatter.diskSize(primary.usedBytes))
+                        Spacer()
+                        if extraCount > 0 {
+                            BaroMicroPill(BaroL10n.t("+\(extraCount) 卷", "+\(extraCount) vol", lang: lang))
+                        } else {
+                            Text("\(ByteFormatter.diskSize(primary.totalBytes)) (\(Int(primary.usedPercent.rounded()))%)")
+                        }
                     }
+                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                    Spacer(minLength: 0)
+
+                    HStack(spacing: 4) {
+                        Text(BaroL10n.t("读 ", "R ", lang: lang) + "\(ByteFormatter.compactRate(disk.readBytesPerSec))/s")
+                        Spacer(minLength: 4)
+                        Text(BaroL10n.t("写 ", "W ", lang: lang) + "\(ByteFormatter.compactRate(disk.writeBytesPerSec))/s")
+                    }
+                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 }
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
             } else {
                 Text(BaroL10n.t("未检测到本地卷", "No local volumes", lang: lang))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 4) {
-                Text(BaroL10n.t("读 ", "R ", lang: lang) + "\(ByteFormatter.compactRate(disk.readBytesPerSec))/s")
-                Spacer(minLength: 4)
-                Text(BaroL10n.t("写 ", "W ", lang: lang) + "\(ByteFormatter.compactRate(disk.writeBytesPerSec))/s")
-            }
-            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
 
             if isExpanded && primary != nil {
                 Divider().opacity(0.35)
@@ -90,6 +97,122 @@ public struct DiskCardView: View {
         .bentoCard(isExpanded: isExpanded)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggleExpand)
+    }
+
+    private func wideDiskBody(primary: DiskVolume, extraCount: Int) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5.5) {
+                ThinProgressBar(
+                    ratio: primary.usedPercent / 100.0,
+                    tint: spaceBarTint(for: primary),
+                    height: 6.0
+                )
+
+                HStack(spacing: 4) {
+                    Text(BaroL10n.t("已用 ", "Used ", lang: lang) + "\(ByteFormatter.diskSize(primary.usedBytes)) / \(ByteFormatter.diskSize(primary.totalBytes))")
+                    Spacer()
+                    if extraCount > 0 {
+                        BaroMicroPill(BaroL10n.t("+\(extraCount) 卷", "+\(extraCount) vol", lang: lang))
+                    } else {
+                        Text("\(Int(primary.usedPercent.rounded()))%")
+                    }
+                }
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+                HStack(spacing: 8) {
+                    Text(BaroL10n.t("读 ", "R ", lang: lang) + "\(ByteFormatter.compactRate(disk.readBytesPerSec))/s")
+                    Text(BaroL10n.t("写 ", "W ", lang: lang) + "\(ByteFormatter.compactRate(disk.writeBytesPerSec))/s")
+                    Spacer(minLength: 0)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.10))
+                .frame(width: 0.6, height: 38)
+
+            wideDiskRightMetric(primary: primary)
+                .frame(width: 132, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private func wideDiskRightMetric(primary: DiskVolume) -> some View {
+        if let smart = disk.smart, smart.isAvailable {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(BaroL10n.t("SSD 寿命", "SSD Health", lang: lang))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(smart.healthPercent)%")
+                        .foregroundStyle(smart.healthPercent >= 80 ? BaroPalette.batteryHealthy : BaroPalette.healthColor(for: .moderate))
+                }
+                HStack {
+                    Text("TBW")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(ByteFormatter.diskSize(smart.totalBytesWritten))
+                        .foregroundStyle(.primary)
+                }
+                if smart.powerOnHours > 0 || smart.temperatureCelsius != nil {
+                    let onTempLabel: String = {
+                        if smart.powerOnHours > 0 && smart.temperatureCelsius != nil {
+                            return BaroL10n.t("通电/温度", "On / Temp", lang: lang)
+                        }
+                        if smart.powerOnHours > 0 {
+                            return BaroL10n.t("通电时长", "Power-On", lang: lang)
+                        }
+                        return BaroL10n.t("SSD 温度", "SSD Temp", lang: lang)
+                    }()
+                    let onTempValue: String = {
+                        switch (smart.powerOnHours > 0 ? smart.powerOnHours : nil, smart.temperatureCelsius) {
+                        case let (h?, t?): return "\(h)h·\(t)°C"
+                        case let (h?, nil): return "\(h)h"
+                        case let (nil, t?): return "\(t)°C"
+                        default: return ""
+                        }
+                    }()
+                    HStack {
+                        Text(onTempLabel)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(onTempValue)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .font(.system(size: 9.0, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+        } else {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(BaroL10n.t("可清除缓存", "Purgeable", lang: lang))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(ByteFormatter.diskSize(primary.purgeableBytes))
+                        .foregroundStyle(.primary)
+                }
+                HStack {
+                    Text(BaroL10n.t("卷数量", "Volumes", lang: lang))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(disk.volumes.count)")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(size: 9.0, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+        }
     }
 
     private var expandedDrawer: some View {

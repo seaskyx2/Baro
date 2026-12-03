@@ -6,6 +6,7 @@ public struct BatteryPowerCardView: View {
     public let sleepBlockers: [SleepBlocker]
     public let usbDevices: [USBDeviceSpeedInfo]
     public let previewLaptopMode: Bool
+    public let isWideLayout: Bool
     public let lang: ResolvedLanguage
     public let isExpanded: Bool
     public let onToggleExpand: () -> Void
@@ -15,6 +16,7 @@ public struct BatteryPowerCardView: View {
         sleepBlockers: [SleepBlocker] = [],
         usbDevices: [USBDeviceSpeedInfo] = [],
         previewLaptopMode: Bool,
+        isWideLayout: Bool = false,
         lang: ResolvedLanguage,
         isExpanded: Bool = false,
         onToggleExpand: @escaping () -> Void = {}
@@ -23,6 +25,7 @@ public struct BatteryPowerCardView: View {
         self.sleepBlockers = sleepBlockers
         self.usbDevices = usbDevices
         self.previewLaptopMode = previewLaptopMode
+        self.isWideLayout = isWideLayout
         self.lang = lang
         self.isExpanded = isExpanded
         self.onToggleExpand = onToggleExpand
@@ -59,7 +62,11 @@ public struct BatteryPowerCardView: View {
             }
 
             if displaySnapshot.hasInternalBattery {
-                laptopBatteryView(displaySnapshot, mode: flowMode)
+                if isWideLayout {
+                    wideLaptopBatteryView(displaySnapshot, mode: flowMode)
+                } else {
+                    laptopBatteryView(displaySnapshot, mode: flowMode)
+                }
             } else {
                 desktopPowerView(displaySnapshot)
             }
@@ -80,6 +87,87 @@ public struct BatteryPowerCardView: View {
         .onTapGesture {
             if canExpand || isExpanded {
                 onToggleExpand()
+            }
+        }
+    }
+
+    private func wideLaptopBatteryView(_ snap: BatteryPowerSnapshot, mode: PowerFlowMode) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        CircularGaugeView(
+                            progress: snap.chargePercent / 100.0,
+                            tint: snap.chargePercent <= 15 && !snap.isPluggedIn
+                                ? BaroPalette.healthColor(for: .elevated)
+                                : BaroPalette.batteryHealthy,
+                            lineWidth: 4,
+                            centerLabel: "\(Int(snap.chargePercent.rounded()))%"
+                        )
+                        .frame(width: 40, height: 40)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(formattedSignedWatts(snap.powerWatts))
+                                .font(.system(size: 14.5, weight: .semibold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(batteryHeadlineColor(for: mode))
+                                .lineLimit(1)
+
+                            if let mins = snap.timeRemainingMinutes {
+                                let rem = ByteFormatter.remainingTime(minutes: mins)
+                                Text(snap.isCharging
+                                     ? BaroL10n.t("充满约 \(rem)", "Full in \(rem)", lang: lang)
+                                     : BaroL10n.t("续航约 \(rem)", "\(rem) left", lang: lang))
+                                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            } else if let watts = snap.adapterWatts {
+                                let pdDetail: String = {
+                                    if let v = snap.adapterVoltageVolts, let a = snap.adapterCurrentAmps {
+                                        return String(format: "·%.0fV·%.1fA", v, a)
+                                    }
+                                    return ""
+                                }()
+                                Text(BaroL10n.t("\(watts)W PD\(pdDetail)", "\(watts)W PD\(pdDetail)", lang: lang))
+                                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            } else {
+                                Text(modeShortSubtitle(for: mode, lang: lang))
+                                    .font(.system(size: 9.5, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 4) {
+                        Text(BaroL10n.t(
+                            "健康 \(Int(snap.healthPercent.rounded()))% · \(snap.cycleCount)次",
+                            "Health \(Int(snap.healthPercent.rounded()))% · \(snap.cycleCount)c",
+                            lang: lang
+                        ))
+                        if let temp = snap.temperatureCelsius {
+                            Text(String(format: "· %.0f°C", temp))
+                        }
+                    }
+                    .font(.system(size: 9.0, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                }
+                .frame(width: 132, alignment: .leading)
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.10))
+                    .frame(width: 0.6, height: 54)
+
+                powerFlowSchematic(snap, mode: mode)
+                    .frame(maxWidth: .infinity)
+            }
+
+            if !snap.peripherals.isEmpty {
+                peripheralsInlineRow(snap.peripherals)
             }
         }
     }
@@ -268,7 +356,9 @@ public struct BatteryPowerCardView: View {
     private func expandedDrawer(_ snap: BatteryPowerSnapshot, mode: PowerFlowMode) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if snap.hasInternalBattery {
-                powerFlowSchematic(snap, mode: mode)
+                if !isWideLayout {
+                    powerFlowSchematic(snap, mode: mode)
+                }
 
                 VStack(alignment: .leading, spacing: 3.5) {
                     if snap.isPluggedIn {

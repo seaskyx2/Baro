@@ -63,14 +63,20 @@ public struct DashboardPopoverView: View {
         }
     }
 
+    private var useWideHardwareCards: Bool {
+        coordinator.snapshot.batteryPower.hasInternalBattery || settings.previewLaptopBatteryOnDesktop
+    }
+
     private var activeCards: [CardSlot] {
         var list: [CardSlot] = []
         if settings.showCPUCard { list.append(.cpu) }
         if settings.showMemoryCard { list.append(.memory) }
         if settings.showPowerGPUCard { list.append(.powerGPU) }
         if settings.showNetworkCard { list.append(.network) }
-        if settings.showDiskCard { list.append(.disk) }
-        if settings.showBatteryPowerCard { list.append(.battery) }
+        if !useWideHardwareCards {
+            if settings.showDiskCard { list.append(.disk) }
+            if settings.showBatteryPowerCard { list.append(.battery) }
+        }
         return list
     }
 
@@ -94,6 +100,7 @@ public struct DashboardPopoverView: View {
         .onChange(of: expandedBattery) { _, _ in onLayoutChanged() }
         .onChange(of: expandedHardwareStrip) { _, _ in onLayoutChanged() }
         .onChange(of: cards.map(\.id)) { _, _ in onLayoutChanged() }
+        .onChange(of: useWideHardwareCards) { _, _ in onLayoutChanged() }
         .onChange(of: coordinator.snapshot.hardwareMedia.usbDevices.isEmpty) { _, isEmpty in
             let canShowBatteryFlow = coordinator.snapshot.batteryPower.hasInternalBattery || settings.previewLaptopBatteryOnDesktop
             if isEmpty && !canShowBatteryFlow && expandedBattery {
@@ -123,6 +130,19 @@ public struct DashboardPopoverView: View {
                 } else {
                     // 奇数落单卡片自动铺满整行，并锁定自然垂直高度防止异常拉伸或面板无法收缩
                     cardView(for: cards[firstIdx], lang: lang)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if useWideHardwareCards {
+                if settings.showBatteryPowerCard {
+                    cardView(for: .battery, lang: lang, isWide: true)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if settings.showDiskCard {
+                    cardView(for: .disk, lang: lang, isWide: true)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -178,7 +198,7 @@ public struct DashboardPopoverView: View {
     }
 
     @ViewBuilder
-    private func cardView(for slot: CardSlot, lang: ResolvedLanguage) -> some View {
+    private func cardView(for slot: CardSlot, lang: ResolvedLanguage, isWide: Bool = false) -> some View {
         switch slot {
         case .cpu:
             CPUCardView(
@@ -231,6 +251,7 @@ public struct DashboardPopoverView: View {
         case .disk:
             DiskCardView(
                 disk: coordinator.snapshot.disk,
+                isWideLayout: isWide,
                 lang: lang,
                 isExpanded: expandedDisk,
                 onToggleExpand: {
@@ -246,6 +267,7 @@ public struct DashboardPopoverView: View {
                 sleepBlockers: coordinator.snapshot.sleepBlockers,
                 usbDevices: coordinator.snapshot.hardwareMedia.usbDevices,
                 previewLaptopMode: settings.previewLaptopBatteryOnDesktop,
+                isWideLayout: isWide,
                 lang: lang,
                 isExpanded: expandedBattery,
                 onToggleExpand: {

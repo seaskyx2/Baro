@@ -392,6 +392,22 @@ final class BaroCoreTests: XCTestCase {
         XCTAssertEqual(telemetrySnap.systemLoadWatts ?? 0, 8.5, accuracy: 0.01)
     }
 
+    func testCollectorEngineSyncsFallbackSystemWattsInHotSample() {
+        let engine = CollectorEngine()
+        _ = engine.sampleHot(bypassThrottle: true)
+        Thread.sleep(forTimeInterval: 0.25)
+        let snap = engine.sampleHot(bypassThrottle: true)
+
+        if snap.siliconPower.isAvailable,
+           snap.siliconPower.cpuWatts == 0,
+           snap.siliconPower.aneWatts == 0,
+           snap.siliconPower.dramWatts == 0,
+           let sysLoad = snap.batteryPower.systemLoadWatts,
+           sysLoad > 0.1 {
+            XCTAssertEqual(snap.siliconPower.packageWatts, sysLoad, accuracy: 0.001)
+        }
+    }
+
     func testHealthAnalyzerThresholdsAndMessages() {
         var snap = SystemSnapshot.empty
         snap.memory = MemorySnapshot(
