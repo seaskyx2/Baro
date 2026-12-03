@@ -2,6 +2,14 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
+## [1.6.3] - 2026-12-03
+
+### Fixed (Full-Code-Audit Hardening for v1.6.1–v1.6.2)
+- **Thread-Safe Power Source Monitor Lifecycle (`[P1]`)**: Added lock-guarded idempotent `invalidate()` and main-runloop cleanup (`CleanupPayload`) in `PowerSourceChangeMonitor` to eliminate cross-thread `Unmanaged` Use-After-Free risk; disconnected monitoring cleanly on `SamplingCoordinator.stop()` and switched `captureFreshSnapshot` to `[weak self]`.
+- **Zero-Flash MacBook Popover Open (`[P1]`)**: Probed built-in battery presence once into `HostStaticInfo.hasInternalBattery` so `DashboardPopoverView` renders Option B's wide layout immediately on open without flashing through the 3×2 desktop grid.
+- **Cache Invalidation Race & Hot Sampling Cadence (`[P2]`)**: Added `batteryCacheGeneration` in `CollectorEngine` so concurrent hot ticks cannot overwrite `invalidateBatteryCache()` after AC plug/unplug; lowered hot battery throttle from `1.5s` to `0.5s` to eliminate `Power & GPU` sparkline stair-stepping; prevented cold-mode `sampleCold` from reusing 15s-stale battery system load for menu bar power.
+- **Power Flow Fallback & UI Polish (`[P2]` / `[P3]`)**: Clamped positive `(PDTR - PSTR)` losses to `0.0W` when `!isCharging` (fixing high-load AC Bypass misreporting), aligned `flt ` current unit scaling with voltage unit (`V` vs `mV`) to eliminate 1000× trickle current spikes, bounded SMC `dataSize <= 32`, corrected `.assisting`/`.bypass` remaining-time subtitles, and added `.minimumScaleFactor(0.8)` guards to narrow wide-banner text slots.
+
 ## [1.6.2] - 2026-12-03
 
 ### Changed

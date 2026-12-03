@@ -15,6 +15,7 @@ public enum HostInfoReader {
         let pCores = Int(sysctlInt32("hw.perflevel0.logicalcpu") ?? 0)
         let eCores = Int(sysctlInt32("hw.perflevel1.logicalcpu") ?? 0)
         let totalCores = Int(sysctlInt32("hw.ncpu") ?? Int32(ProcessInfo.processInfo.processorCount))
+        let hasBattery = BatteryPowerCollector.detectInternalBatteryInstalled()
 
         return HostStaticInfo(
             chipName: chipName,
@@ -23,7 +24,8 @@ public enum HostInfoReader {
             totalMemoryBytes: totalMemory,
             pCoreCount: pCores,
             eCoreCount: eCores,
-            totalCoreCount: totalCores
+            totalCoreCount: totalCores,
+            hasInternalBattery: hasBattery
         )
     }
 

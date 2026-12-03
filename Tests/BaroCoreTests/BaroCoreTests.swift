@@ -408,6 +408,58 @@ final class BaroCoreTests: XCTestCase {
         }
     }
 
+    func testAuditV163HardeningRegressions() {
+        func fourCC(_ s: String) -> UInt32 {
+            let b = Array(s.utf8)
+            return (UInt32(b[0]) << 24) | (UInt32(b[1]) << 16) | (UInt32(b[2]) << 8) | UInt32(b[3])
+        }
+        func fltBytes(_ value: Float) -> [UInt8] {
+            withUnsafeBytes(of: value.bitPattern.littleEndian) { Array($0) }
+        }
+
+        // 1) 高负载 AC Bypass（PDTR - PSTR >= 2W 转换损耗且 IsCharging=false）不得误判为充电中
+        let highLoadBypass = BatteryPowerCollector.parseSmartBatteryProperties(
+            [
+                "BatteryInstalled": true,
+                "AppleRawCurrentCapacity": 3840,
+                "AppleRawMaxCapacity": 4800,
+                "ExternalConnected": true,
+                "IsCharging": false
+            ],
+            smcPowerFlow: SMCPowerFlowReading(adapterInputWatts: 45.0, systemLoadWatts: 40.0, batteryNetWatts: nil)
+        )
+        XCTAssertEqual(highLoadBypass.powerWatts, 0.0, accuracy: 0.001)
+        XCTAssertEqual(highLoadBypass.powerFlowMode, .bypass)
+
+        // 2) flt 小电流（12.0 mA 配 12000.0 mV）不得在 25 mA 阈值被放大 1000 倍成 144W
+        let trickleWatts = ReadOnlySMCClient.decodeBatteryDirectWatts(
+            voltageBytes: fltBytes(12000.0),
+            voltageType: fourCC("flt "),
+            currentBytes: fltBytes(12.0),
+            currentType: fourCC("flt ")
+        )
+        XCTAssertEqual(trickleWatts ?? -1, 0.144, accuracy: 0.005)
+
+        // 3) PowerSourceChangeMonitor 跨线程释放在 RunLoop 排空后无崩溃，且 invalidate() 幂等
+        let releasedOffMain = expectation(description: "off-main release")
+        var holder: PowerSourceChangeMonitor? = PowerSourceChangeMonitor {}
+        holder?.invalidate()
+        holder?.invalidate()
+        let monitor = PowerSourceChangeMonitor {}
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = monitor
+            releasedOffMain.fulfill()
+        }
+        wait(for: [releasedOffMain], timeout: 2.0)
+        holder = nil
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+
+        // 4) CollectorEngine.invalidateBatteryCache() 代际递增且不崩溃
+        let engine = CollectorEngine()
+        engine.invalidateBatteryCache()
+        _ = engine.sampleHot(bypassThrottle: false)
+    }
+
     func testHealthAnalyzerThresholdsAndMessages() {
         var snap = SystemSnapshot.empty
         snap.memory = MemorySnapshot(

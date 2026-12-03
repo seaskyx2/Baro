@@ -700,6 +700,7 @@ public struct HostStaticInfo: Sendable, Equatable {
     public let pCoreCount: Int
     public let eCoreCount: Int
     public let totalCoreCount: Int
+    public let hasInternalBattery: Bool
 
     public init(
         chipName: String,
@@ -708,7 +709,8 @@ public struct HostStaticInfo: Sendable, Equatable {
         totalMemoryBytes: UInt64,
         pCoreCount: Int,
         eCoreCount: Int,
-        totalCoreCount: Int
+        totalCoreCount: Int,
+        hasInternalBattery: Bool = false
     ) {
         self.chipName = chipName
         self.modelIdentifier = modelIdentifier
@@ -717,6 +719,7 @@ public struct HostStaticInfo: Sendable, Equatable {
         self.pCoreCount = pCoreCount
         self.eCoreCount = eCoreCount
         self.totalCoreCount = totalCoreCount
+        self.hasInternalBattery = hasInternalBattery
     }
 }
 

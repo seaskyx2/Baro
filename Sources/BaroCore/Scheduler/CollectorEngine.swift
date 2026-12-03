@@ -82,6 +82,7 @@ public final class CollectorEngine: @unchecked Sendable {
     private var cachedColdVolumeSnapshot: DiskSnapshot = .empty
     private var lastBatterySampleAt: Date?
     private var cachedBatterySnapshot: BatteryPowerSnapshot = .empty
+    private var batteryCacheGeneration: UInt64 = 0
     private var lastSleepSampleAt: Date?
     private var cachedSleepBlockers: [SleepBlocker] = []
     private var lastHardwareMediaSampleAt: Date?
@@ -104,6 +105,7 @@ public final class CollectorEngine: @unchecked Sendable {
         lastDiskSampleAt = nil
         lastColdVolumeSampleAt = nil
         lastBatterySampleAt = nil
+        batteryCacheGeneration &+= 1
         lastSleepSampleAt = nil
         lastHardwareMediaSampleAt = nil
         lastProcessSampleAt = nil
@@ -122,6 +124,7 @@ public final class CollectorEngine: @unchecked Sendable {
     public func invalidateBatteryCache() {
         throttleLock.lock()
         lastBatterySampleAt = nil
+        batteryCacheGeneration &+= 1
         throttleLock.unlock()
     }
 
@@ -193,7 +196,7 @@ public final class CollectorEngine: @unchecked Sendable {
         let netSnap = includeNetwork ? network.sample() : .empty
         let diskSnap = includeDisk ? (bypassThrottle ? disk.sample() : cachedOrFreshDisk(minInterval: 4.0)) : .empty
         let batSnap = includeBattery
-            ? (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 1.5))
+            ? (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 0.5))
             : .empty
         let powerSnap = includeSiliconPower
             ? resolveSiliconPower(
@@ -301,6 +304,7 @@ public final class CollectorEngine: @unchecked Sendable {
         throttleLock.lock()
         let last = lastBatterySampleAt
         let cached = cachedBatterySnapshot
+        let capturedGen = batteryCacheGeneration
         throttleLock.unlock()
 
         if let last, now.timeIntervalSince(last) < minInterval {
@@ -308,8 +312,11 @@ public final class CollectorEngine: @unchecked Sendable {
         }
         let fresh = batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow())
         throttleLock.lock()
-        lastBatterySampleAt = now
-        cachedBatterySnapshot = fresh
+        // 仅当采样期间未发生电源插拔失效标记，才写回缓存，防止旧采样覆盖失效通知
+        if capturedGen == batteryCacheGeneration {
+            lastBatterySampleAt = Date()
+            cachedBatterySnapshot = fresh
+        }
         throttleLock.unlock()
         return fresh
     }

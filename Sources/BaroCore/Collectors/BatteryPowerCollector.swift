@@ -11,6 +11,22 @@ public final class PowerSourceChangeMonitor: @unchecked Sendable {
         }
     }
 
+    private struct CleanupPayload: @unchecked Sendable {
+        let source: CFRunLoopSource?
+        let rawPtr: UnsafeMutableRawPointer?
+
+        func performOnMainRunLoop() {
+            if let source {
+                CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+                CFRunLoopSourceInvalidate(source)
+            }
+            if let rawPtr {
+                Unmanaged<CallbackContext>.fromOpaque(rawPtr).release()
+            }
+        }
+    }
+
+    private let stateLock = NSLock()
     private var runLoopSource: CFRunLoopSource?
     private var contextPointer: UnsafeMutableRawPointer?
 
@@ -23,26 +39,60 @@ public final class PowerSourceChangeMonitor: @unchecked Sendable {
             box.handler()
         }
         if let source = IOPSNotificationCreateRunLoopSource(callback, rawPtr)?.takeRetainedValue() {
+            stateLock.lock()
             self.contextPointer = rawPtr
             self.runLoopSource = source
+            stateLock.unlock()
             CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         } else {
             Unmanaged<CallbackContext>.fromOpaque(rawPtr).release()
         }
     }
 
+    /// 幂等停用并保证 RunLoop 源移除及非托管指针释放在主线程串行完成，防止跨线程析构 UAF
+    public func invalidate() {
+        stateLock.lock()
+        let source = runLoopSource
+        let rawPtr = contextPointer
+        runLoopSource = nil
+        contextPointer = nil
+        stateLock.unlock()
+
+        guard source != nil || rawPtr != nil else { return }
+        let payload = CleanupPayload(source: source, rawPtr: rawPtr)
+        if Thread.isMainThread {
+            payload.performOnMainRunLoop()
+        } else {
+            DispatchQueue.main.async {
+                payload.performOnMainRunLoop()
+            }
+        }
+    }
+
     deinit {
-        if let source = runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-            CFRunLoopSourceInvalidate(source)
-        }
-        if let rawPtr = contextPointer {
-            Unmanaged<CallbackContext>.fromOpaque(rawPtr).release()
-        }
+        invalidate()
     }
 }
 
 public final class BatteryPowerCollector: @unchecked Sendable {
+    /// 启动时只读探测设备是否实际装配了内置电池（供布局初始化固定形态）
+    public static func detectInternalBatteryInstalled() -> Bool {
+        guard let matching = IOServiceMatching("AppleSmartBattery") else { return false }
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, matching)
+        guard service != 0 else { return false }
+        defer { IOObjectRelease(service) }
+
+        var propsUnmanaged: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(service, &propsUnmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+              let props = propsUnmanaged?.takeRetainedValue() as? [String: Any] else {
+            return false
+        }
+        let installed = (props["BatteryInstalled"] as? Bool) ?? true
+        let maxCap = (props["MaxCapacity"] as? NSNumber)?.doubleValue ?? 0
+        let rawMax = (props["AppleRawMaxCapacity"] as? NSNumber)?.doubleValue ?? 0
+        return installed && (maxCap > 0 || rawMax > 0)
+    }
+
     private let hidLock = NSLock()
     private var lastHIDSampleAt: Date?
     private var cachedPeripherals: [HIDPeripheralBattery] = []
@@ -197,8 +247,9 @@ public final class BatteryPowerCollector: @unchecked Sendable {
                     resolvedBatteryWatts = smcBat
                 }
             } else if let pdtr = smcPowerFlow?.adapterInputWatts, let pstr = smcPowerFlow?.systemLoadWatts {
-                if !isCharging && abs(pdtr - pstr) < 2.0 {
-                    resolvedBatteryWatts = 0.0
+                if !isCharging {
+                    // 未在充电时转换损耗会导致 pdtr - pstr 为正，严格归零防旁路高负载误报「充电中」
+                    resolvedBatteryWatts = (pdtr - pstr) <= -1.5 ? (pdtr - pstr) : 0.0
                 } else {
                     resolvedBatteryWatts = pdtr - pstr
                 }

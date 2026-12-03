@@ -188,6 +188,7 @@ public struct DiskCardView: View {
                         Spacer()
                         Text(onTempValue)
                             .foregroundStyle(.secondary)
+                            .minimumScaleFactor(0.8)
                     }
                 }
             }

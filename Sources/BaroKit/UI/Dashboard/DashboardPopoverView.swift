@@ -64,7 +64,9 @@ public struct DashboardPopoverView: View {
     }
 
     private var useWideHardwareCards: Bool {
-        coordinator.snapshot.batteryPower.hasInternalBattery || settings.previewLaptopBatteryOnDesktop
+        coordinator.hostInfo.hasInternalBattery
+            || coordinator.snapshot.batteryPower.hasInternalBattery
+            || settings.previewLaptopBatteryOnDesktop
     }
 
     private var activeCards: [CardSlot] {
@@ -102,8 +104,7 @@ public struct DashboardPopoverView: View {
         .onChange(of: cards.map(\.id)) { _, _ in onLayoutChanged() }
         .onChange(of: useWideHardwareCards) { _, _ in onLayoutChanged() }
         .onChange(of: coordinator.snapshot.hardwareMedia.usbDevices.isEmpty) { _, isEmpty in
-            let canShowBatteryFlow = coordinator.snapshot.batteryPower.hasInternalBattery || settings.previewLaptopBatteryOnDesktop
-            if isEmpty && !canShowBatteryFlow && expandedBattery {
+            if isEmpty && !useWideHardwareCards && expandedBattery {
                 expandedBattery = false
             }
         }

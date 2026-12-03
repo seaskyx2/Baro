@@ -112,32 +112,7 @@ public struct BatteryPowerCardView: View {
                                 .foregroundStyle(batteryHeadlineColor(for: mode))
                                 .lineLimit(1)
 
-                            if let mins = snap.timeRemainingMinutes {
-                                let rem = ByteFormatter.remainingTime(minutes: mins)
-                                Text(snap.isCharging
-                                     ? BaroL10n.t("充满约 \(rem)", "Full in \(rem)", lang: lang)
-                                     : BaroL10n.t("续航约 \(rem)", "\(rem) left", lang: lang))
-                                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            } else if let watts = snap.adapterWatts {
-                                let pdDetail: String = {
-                                    if let v = snap.adapterVoltageVolts, let a = snap.adapterCurrentAmps {
-                                        return String(format: "·%.0fV·%.1fA", v, a)
-                                    }
-                                    return ""
-                                }()
-                                Text(BaroL10n.t("\(watts)W PD\(pdDetail)", "\(watts)W PD\(pdDetail)", lang: lang))
-                                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.8)
-                            } else {
-                                Text(modeShortSubtitle(for: mode, lang: lang))
-                                    .font(.system(size: 9.5, weight: .medium))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            powerSubtitleView(snap, mode: mode, compactPDFormat: true)
                         }
                     }
 
@@ -191,32 +166,7 @@ public struct BatteryPowerCardView: View {
                         .foregroundStyle(batteryHeadlineColor(for: mode))
                         .lineLimit(1)
 
-                    if let mins = snap.timeRemainingMinutes {
-                        let rem = ByteFormatter.remainingTime(minutes: mins)
-                        Text(snap.isCharging
-                             ? BaroL10n.t("充满约 \(rem)", "Full in \(rem)", lang: lang)
-                             : BaroL10n.t("续航约 \(rem)", "\(rem) left", lang: lang))
-                            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    } else if let watts = snap.adapterWatts {
-                        let pdDetail: String = {
-                            if let v = snap.adapterVoltageVolts, let a = snap.adapterCurrentAmps {
-                                return String(format: " (%.0fV·%.1fA)", v, a)
-                            }
-                            return ""
-                        }()
-                        Text(BaroL10n.t("适配器 \(watts)W\(pdDetail)", "\(watts)W\(pdDetail)", lang: lang))
-                            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    } else {
-                        Text(modeShortSubtitle(for: mode, lang: lang))
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    powerSubtitleView(snap, mode: mode, compactPDFormat: false)
                 }
             }
 
@@ -505,11 +455,53 @@ public struct BatteryPowerCardView: View {
                 .font(.system(size: 8, weight: .medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
         .padding(.horizontal, 3)
         .background(Color.primary.opacity(active ? 0.045 : 0.02), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func powerSubtitleView(
+        _ snap: BatteryPowerSnapshot,
+        mode: PowerFlowMode,
+        compactPDFormat: Bool
+    ) -> some View {
+        if let mins = snap.timeRemainingMinutes, mode != .bypass {
+            let rem = ByteFormatter.remainingTime(minutes: mins)
+            Text(mode == .charging
+                 ? BaroL10n.t("充满约 \(rem)", "Full in \(rem)", lang: lang)
+                 : BaroL10n.t("续航约 \(rem)", "\(rem) left", lang: lang))
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        } else if let watts = snap.adapterWatts {
+            let pdDetail: String = {
+                if let v = snap.adapterVoltageVolts, let a = snap.adapterCurrentAmps {
+                    return compactPDFormat
+                        ? String(format: "·%.0fV·%.1fA", v, a)
+                        : String(format: " (%.0fV·%.1fA)", v, a)
+                }
+                return ""
+            }()
+            let text = compactPDFormat
+                ? BaroL10n.t("\(watts)W PD\(pdDetail)", "\(watts)W PD\(pdDetail)", lang: lang)
+                : BaroL10n.t("适配器 \(watts)W\(pdDetail)", "\(watts)W\(pdDetail)", lang: lang)
+            Text(text)
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        } else {
+            Text(modeShortSubtitle(for: mode, lang: lang))
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
     }
 
     private func batteryFlowArrow(mode: PowerFlowMode) -> some View {

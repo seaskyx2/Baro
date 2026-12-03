@@ -388,13 +388,15 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
 
         let voltageMV: Double
         let matchedLittleEndian: Bool
+        var voltageWasInVolts = false
 
         if vTypeStr == "flt " {
             guard let val = decodeSMCValue(bytes: voltageBytes, dataType: voltageType, dataSize: UInt32(voltageBytes.count)),
                   val.isFinite else {
                 return nil
             }
-            let mv = val > 100.0 ? val : val * 1_000.0
+            voltageWasInVolts = val <= 100.0
+            let mv = voltageWasInVolts ? val * 1_000.0 : val
             guard (6_000.0...22_000.0).contains(mv) else { return nil }
             voltageMV = mv
             matchedLittleEndian = preferLittleEndian
@@ -427,7 +429,7 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
                   val.isFinite else {
                 return nil
             }
-            let ma = abs(val) <= 25.0 ? val * 1_000.0 : val
+            let ma = voltageWasInVolts ? val * 1_000.0 : val
             guard abs(ma) <= 15_000.0 else { return nil }
             currentMA = ma
         } else if cTypeStr == "si16" || cTypeStr == "ui16" {
@@ -516,7 +518,7 @@ public final class ReadOnlySMCClient: @unchecked Sendable {
 
     private func readRawKey(forKey keyStr: String) -> (bytes: [UInt8], dataType: UInt32, dataSize: UInt32)? {
         guard let keyCode = stringToFourCC(keyStr) else { return nil }
-        guard let info = readKeyInfo(forKeyCode: keyCode), info.dataSize > 0 else { return nil }
+        guard let info = readKeyInfo(forKeyCode: keyCode), info.dataSize > 0, info.dataSize <= 32 else { return nil }
 
         var input = SMCKeyData()
         input.key = keyCode

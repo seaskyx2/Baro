@@ -76,6 +76,9 @@ public final class SamplingCoordinator: ObservableObject {
     }
 
     public func start() {
+        if powerSourceMonitor == nil {
+            registerPowerSourceMonitor()
+        }
         scheduleNextCycle(immediate: true)
     }
 
@@ -84,6 +87,8 @@ public final class SamplingCoordinator: ObservableObject {
         pendingImmediateSample = false
         timer?.invalidate()
         timer = nil
+        powerSourceMonitor?.invalidate()
+        powerSourceMonitor = nil
     }
 
     public func currentMenuBarRenderData() -> MenuBarRenderData {
@@ -119,7 +124,7 @@ public final class SamplingCoordinator: ObservableObject {
         let baseSessionDown = latestSnapshot.network.sessionDownloadBytes
         let baseSessionUp = latestSnapshot.network.sessionUploadBytes
 
-        Task.detached(priority: .userInitiated) {
+        Task.detached(priority: .userInitiated) { [weak self] in
             let isolatedEngine = CollectorEngine()
             _ = isolatedEngine.sampleHot(bypassThrottle: true)
             try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -133,9 +138,11 @@ public final class SamplingCoordinator: ObservableObject {
                 topMemoryApp: snap.topMemoryApps.first,
                 language: lang
             )
-            await MainActor.run {
+            await MainActor.run { [weak self] in
                 var enrichedSnap = snap
-                enrichedSnap.hardwareMedia.displays = self.enrichDisplaysWithNSScreen(snap.hardwareMedia.displays)
+                if let self {
+                    enrichedSnap.hardwareMedia.displays = self.enrichDisplaysWithNSScreen(snap.hardwareMedia.displays)
+                }
                 completion(enrichedSnap, health)
             }
         }
