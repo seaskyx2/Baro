@@ -1,6 +1,6 @@
 cask "baro" do
-  version "1.4.2"
-  sha256 "3631885f995ab5eb8e2b987f8f2aecaa25584a2c2c7569d38bb390f726f2aa87"
+  version "1.6.0"
+  sha256 "5eb63e5828785438536a948df5b30015718634479930782f2464c88872c0bcf4"
 
   url "https://github.com/seaskyx2/Baro/releases/download/v#{version}/Baro-v#{version}-macOS-arm64.zip"
   name "Baro"
