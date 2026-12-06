@@ -460,6 +460,189 @@ final class BaroCoreTests: XCTestCase {
         _ = engine.sampleHot(bypassThrottle: false)
     }
 
+    func testNetworkMultiInterfaceParsingAndPrimaryResolution() {
+        // 1) 以太网协商速率映射（含 10M/100M 慢速告警、1G/2.5G/5G/10G 与 Wi-Fi 拒绝）
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_10_T)?.label, "10 Mbps")
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_10_T)?.isSlow, true)
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_100_TX)?.label, "100 Mbps")
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_100_TX)?.isSlow, true)
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_1000_T)?.label, "1 Gbps")
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_1000_T)?.isSlow, false)
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_2500_T)?.label, "2.5 Gbps")
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_5000_T)?.label, "5 Gbps")
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(IFM_ETHER | IFM_10G_T)?.label, "10 Gbps")
+        XCTAssertNil(NetworkCollector.parseEthernetMediaSubtype(IFM_IEEE80211))
+
+        // 2) 多网卡分口安全差分与跨位宽拒绝
+        let prevTotals: [String: NetworkCollector.InterfaceTotals] = [
+            "en0": .init(inBytes: 1_000, outBytes: 200),
+            "en1": .init(inBytes: 5_000, outBytes: 800)
+        ]
+        let currTotals: [String: NetworkCollector.InterfaceTotals] = [
+            "en0": .init(inBytes: 1_500, outBytes: 450),
+            "en1": .init(inBytes: 7_000, outBytes: 1_100)
+        ]
+        let delta = NetworkCollector.computePerInterfaceSafeTrafficDelta(
+            currentTotals: currTotals,
+            currentIs64Bit: true,
+            previousTotals: prevTotals,
+            previousIs64Bit: true
+        )
+        XCTAssertEqual(delta?.totalIn, 2_500)
+        XCTAssertEqual(delta?.totalOut, 550)
+        XCTAssertEqual(delta?.perInterface["en0"]?.deltaIn, 500)
+        XCTAssertEqual(delta?.perInterface["en1"]?.deltaOut, 300)
+        XCTAssertNil(NetworkCollector.computePerInterfaceSafeTrafficDelta(
+            currentTotals: currTotals,
+            currentIs64Bit: true,
+            previousTotals: prevTotals,
+            previousIs64Bit: false
+        ))
+
+        // 3) 真实默认路由主接口判定：双网卡都拿 IP 时以系统 Global PrimaryInterface 为准；忽略 utun 隧道名
+        XCTAssertEqual(
+            NetworkCollector.resolvePrimaryInterface(
+                globalPrimary: "en1",
+                interfaceOrder: ["en0", "en1"],
+                ipv4Map: ["en0": "192.168.1.20", "en1": "192.168.31.177"],
+                activeLinkSet: ["en0", "en1"]
+            ),
+            "en1"
+        )
+        XCTAssertEqual(
+            NetworkCollector.resolvePrimaryInterface(
+                globalPrimary: "utun4",
+                interfaceOrder: ["en0", "en1"],
+                ipv4Map: ["en1": "192.168.31.177"],
+                activeLinkSet: ["en0", "en1"]
+            ),
+            "en1"
+        )
+        XCTAssertEqual(
+            NetworkCollector.resolvePrimaryInterface(
+                globalPrimary: nil,
+                interfaceOrder: ["en0"],
+                ipv4Map: [:],
+                activeLinkSet: ["en0"]
+            ),
+            "en0"
+        )
+
+        // 4) 脱敏快照导出必须严格屏蔽所有分口与主口 IPv4
+        var snap = SystemSnapshot.empty
+        snap.network = NetworkSnapshot(
+            downloadBytesPerSec: 1_024,
+            uploadBytesPerSec: 512,
+            sessionDownloadBytes: 2_048,
+            sessionUploadBytes: 1_024,
+            primaryInterface: "en1",
+            primaryInterfaceKind: .wifi,
+            localIPAddress: "192.168.31.177",
+            isConnected: true,
+            activeInterfaces: [
+                NetworkInterfaceInfo(
+                    name: "en1",
+                    displayName: "Wi-Fi",
+                    kind: .wifi,
+                    ipv4Address: "192.168.31.177",
+                    isPrimary: true,
+                    isLinkActive: true
+                ),
+                NetworkInterfaceInfo(
+                    name: "en0",
+                    displayName: "Ethernet",
+                    kind: .ethernet,
+                    ipv4Address: nil,
+                    isPrimary: false,
+                    isLinkActive: true,
+                    linkSpeedLabel: "1 Gbps"
+                )
+            ],
+            vpnTunnelCount: 1
+        )
+        let exported = SnapshotExporter.formatPlainText(
+            hostInfo: HostStaticInfo(
+                chipName: "Apple M4",
+                modelIdentifier: "Mac16,10",
+                osVersionString: "macOS 27.2",
+                totalMemoryBytes: 16_000_000_000,
+                pCoreCount: 4,
+                eCoreCount: 6,
+                totalCoreCount: 10
+            ),
+            snapshot: snap,
+            health: .initial,
+            lang: .en
+        )
+        XCTAssertFalse(exported.contains("192.168.31.177"))
+        XCTAssertTrue(exported.contains("wifi:en1(Primary)"))
+        XCTAssertTrue(exported.contains("ethernet:en0[1 Gbps]"))
+        XCTAssertTrue(exported.contains("utun ×1"))
+
+        // 5) 多语言/IOKit 网卡分类（zh_CN 雷雳1 vs 雷雳以太网、zh_TW 乙太網路、英文 Thunderbolt Ethernet）
+        XCTAssertEqual(
+            NetworkCollector.classifyInterfaceKind(scType: "Ethernet", localizedDisplayName: "雷雳1", isThunderboltIP: true),
+            .thunderbolt
+        )
+        XCTAssertEqual(
+            NetworkCollector.classifyInterfaceKind(scType: "Ethernet", localizedDisplayName: "雷雳1", isThunderboltIP: false),
+            .thunderbolt
+        )
+        XCTAssertEqual(
+            NetworkCollector.classifyInterfaceKind(scType: "Ethernet", localizedDisplayName: "雷雳以太网", isThunderboltIP: false),
+            .ethernet
+        )
+        XCTAssertEqual(
+            NetworkCollector.classifyInterfaceKind(scType: "Ethernet", localizedDisplayName: "Thunderbolt乙太網路", isThunderboltIP: false),
+            .ethernet
+        )
+        XCTAssertEqual(
+            NetworkCollector.classifyInterfaceKind(scType: "IEEE80211", localizedDisplayName: "Wi-Fi", isThunderboltIP: false),
+            .wifi
+        )
+
+        // 6) SIOCGIFXMEDIA 扩展媒体子类型（IFM_X_SUBTYPE）与 IPv6-only 主出口、UInt64 饱和累加、冷态轻量采样
+        func encodedExtendedEtherMedia(_ subtypeIndex: Int32) -> Int32 {
+            let low = subtypeIndex & 0x1F
+            let high = (subtypeIndex & 0x1E0) << 11
+            return IFM_ETHER | low | high
+        }
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(encodedExtendedEtherMedia(33))?.label, "10 Gbps") // IFM_10G_TWINAX
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(encodedExtendedEtherMedia(52))?.label, "100 Mbps") // IFM_100_T
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(encodedExtendedEtherMedia(52))?.isSlow, true)
+        XCTAssertEqual(NetworkCollector.parseEthernetMediaSubtype(encodedExtendedEtherMedia(63))?.label, "2.5 Gbps") // IFM_2500_X
+
+        let overflowDelta = NetworkCollector.computePerInterfaceSafeTrafficDelta(
+            currentTotals: [
+                "en0": .init(inBytes: UInt64.max - 5, outBytes: 100),
+                "en1": .init(inBytes: UInt64.max - 5, outBytes: 100)
+            ],
+            currentIs64Bit: true,
+            previousTotals: [
+                "en0": .init(inBytes: 0, outBytes: 0),
+                "en1": .init(inBytes: 0, outBytes: 0)
+            ],
+            previousIs64Bit: true
+        )
+        XCTAssertEqual(overflowDelta?.totalIn, UInt64.max)
+
+        XCTAssertEqual(
+            NetworkCollector.resolvePrimaryInterface(
+                globalPrimary: nil,
+                interfaceOrder: ["en0", "en1"],
+                ipv4Map: [:],
+                ipv6Map: ["en1": "2409::1"],
+                activeLinkSet: ["en0"]
+            ),
+            "en1"
+        )
+
+        let netCollector = NetworkCollector()
+        let coldNet = netCollector.sample(includeInterfaceDetails: false)
+        XCTAssertTrue(coldNet.activeInterfaces.isEmpty)
+        XCTAssertEqual(coldNet.vpnTunnelCount, 0)
+    }
+
     func testHealthAnalyzerThresholdsAndMessages() {
         var snap = SystemSnapshot.empty
         snap.memory = MemorySnapshot(

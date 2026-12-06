@@ -151,14 +151,62 @@ public struct MemorySnapshot: Sendable, Equatable {
 
 // MARK: - Network
 
+public enum NetworkInterfaceKind: String, Sendable, Equatable {
+    case ethernet
+    case wifi
+    case thunderbolt
+    case other
+}
+
+public struct NetworkInterfaceInfo: Sendable, Equatable, Identifiable {
+    public var id: String { name }
+    public let name: String
+    public let displayName: String
+    public let kind: NetworkInterfaceKind
+    public let ipv4Address: String?
+    public let isPrimary: Bool
+    public let isLinkActive: Bool
+    public let linkSpeedLabel: String?
+    public let isSlowEthernet: Bool
+    public let downloadBytesPerSec: Double
+    public let uploadBytesPerSec: Double
+
+    public init(
+        name: String,
+        displayName: String,
+        kind: NetworkInterfaceKind,
+        ipv4Address: String?,
+        isPrimary: Bool,
+        isLinkActive: Bool,
+        linkSpeedLabel: String? = nil,
+        isSlowEthernet: Bool = false,
+        downloadBytesPerSec: Double = 0,
+        uploadBytesPerSec: Double = 0
+    ) {
+        self.name = name
+        self.displayName = displayName
+        self.kind = kind
+        self.ipv4Address = ipv4Address
+        self.isPrimary = isPrimary
+        self.isLinkActive = isLinkActive
+        self.linkSpeedLabel = linkSpeedLabel
+        self.isSlowEthernet = isSlowEthernet
+        self.downloadBytesPerSec = downloadBytesPerSec
+        self.uploadBytesPerSec = uploadBytesPerSec
+    }
+}
+
 public struct NetworkSnapshot: Sendable, Equatable {
     public var downloadBytesPerSec: Double
     public var uploadBytesPerSec: Double
     public var sessionDownloadBytes: UInt64
     public var sessionUploadBytes: UInt64
     public var primaryInterface: String
+    public var primaryInterfaceKind: NetworkInterfaceKind
     public var localIPAddress: String
     public var isConnected: Bool
+    public var activeInterfaces: [NetworkInterfaceInfo]
+    public var vpnTunnelCount: Int
 
     public static let empty = NetworkSnapshot(
         downloadBytesPerSec: 0,
@@ -166,8 +214,11 @@ public struct NetworkSnapshot: Sendable, Equatable {
         sessionDownloadBytes: 0,
         sessionUploadBytes: 0,
         primaryInterface: "--",
+        primaryInterfaceKind: .other,
         localIPAddress: "--",
-        isConnected: false
+        isConnected: false,
+        activeInterfaces: [],
+        vpnTunnelCount: 0
     )
 
     public init(
@@ -176,16 +227,22 @@ public struct NetworkSnapshot: Sendable, Equatable {
         sessionDownloadBytes: UInt64,
         sessionUploadBytes: UInt64,
         primaryInterface: String,
+        primaryInterfaceKind: NetworkInterfaceKind = .other,
         localIPAddress: String,
-        isConnected: Bool
+        isConnected: Bool,
+        activeInterfaces: [NetworkInterfaceInfo] = [],
+        vpnTunnelCount: Int = 0
     ) {
         self.downloadBytesPerSec = downloadBytesPerSec
         self.uploadBytesPerSec = uploadBytesPerSec
         self.sessionDownloadBytes = sessionDownloadBytes
         self.sessionUploadBytes = sessionUploadBytes
         self.primaryInterface = primaryInterface
+        self.primaryInterfaceKind = primaryInterfaceKind
         self.localIPAddress = localIPAddress
         self.isConnected = isConnected
+        self.activeInterfaces = activeInterfaces
+        self.vpnTunnelCount = vpnTunnelCount
     }
 }
 

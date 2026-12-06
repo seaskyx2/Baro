@@ -2,6 +2,17 @@
 
 All notable changes to **Baro** (macOS & iOS/iPadOS) are documented in this file.
 
+## [1.6.4] - 2026-12-06
+
+### Added
+- **Multi-Interface Network Telemetry & Expandable Drawer**:
+  - Added read-only default-route primary interface detection via `SystemConfiguration` (`State:/Network/Global/IPv4` / `IPv6` + `Setup:/.../ServiceOrder` fallback under full-tunnel `utun` VPNs), language-independent IOKit Thunderbolt Bridge classification, and Ethernet link negotiation speed detection via `SIOCGIFXMEDIA` / `SIOCGIFMEDIA` (flagging slow `10/100 Mbps` links and recognizing `1G`/`2.5G`/`5G`/`10G`/`25G+` extended subtypes).
+  - Added per-interface real-time download/upload speed tracking, non-link-local IPv6 support, active `utun` tunnel count, and an expandable `NetworkCardView` drawer displaying active physical links cleanly within `156pt` without requesting Location Services or Wi-Fi SSID permissions.
+  - Updated `Baro --probe` (`Net Links`) and sanitized `SnapshotExporter` (strictly omitting all IPv4/IPv6 addresses and personalized port names).
+
+### Fixed (Pre-Release Full-Code-Audit Hardening)
+- Moved all `SystemConfiguration`, `IOKit`, `sysctl`, `getifaddrs`, and `ioctl` calls outside `NetworkCollector.lock` to prevent wake-time `@MainActor` lock blocking on `resetBaseline()`; switched traffic & port cache timers to monotonic `systemUptime`, bypassed heavy interface probes in cold menu-bar mode, invalidated cache on hot-plugged interfaces, bound `localIPAddress` strictly to the primary interface, and added `sockaddr` size guards + saturating `UInt64` addition.
+
 ## [1.6.3] - 2026-12-03
 
 ### Fixed (Full-Code-Audit Hardening for v1.6.1–v1.6.2)

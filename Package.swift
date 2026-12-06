@@ -37,7 +37,8 @@ let package = Package(
                 .linkedFramework("Foundation"),
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("CoreAudio"),
-                .linkedFramework("CoreMediaIO")
+                .linkedFramework("CoreMediaIO"),
+                .linkedFramework("SystemConfiguration")
             ]
         ),
         .target(

@@ -32,6 +32,7 @@ public struct DashboardPopoverView: View {
     @State private var expandedCPU = false
     @State private var expandedMemory = false
     @State private var expandedPower = false
+    @State private var expandedNetwork = false
     @State private var expandedDisk = false
     @State private var expandedBattery = false
     @State private var expandedHardwareStrip = false
@@ -98,11 +99,17 @@ public struct DashboardPopoverView: View {
         .onChange(of: expandedCPU) { _, _ in onLayoutChanged() }
         .onChange(of: expandedMemory) { _, _ in onLayoutChanged() }
         .onChange(of: expandedPower) { _, _ in onLayoutChanged() }
+        .onChange(of: expandedNetwork) { _, _ in onLayoutChanged() }
         .onChange(of: expandedDisk) { _, _ in onLayoutChanged() }
         .onChange(of: expandedBattery) { _, _ in onLayoutChanged() }
         .onChange(of: expandedHardwareStrip) { _, _ in onLayoutChanged() }
         .onChange(of: cards.map(\.id)) { _, _ in onLayoutChanged() }
         .onChange(of: useWideHardwareCards) { _, _ in onLayoutChanged() }
+        .onChange(of: coordinator.snapshot.network.activeInterfaces.isEmpty) { _, isEmpty in
+            if isEmpty && expandedNetwork {
+                expandedNetwork = false
+            }
+        }
         .onChange(of: coordinator.snapshot.hardwareMedia.usbDevices.isEmpty) { _, isEmpty in
             if isEmpty && !useWideHardwareCards && expandedBattery {
                 expandedBattery = false
@@ -192,7 +199,7 @@ public struct DashboardPopoverView: View {
         case .cpu: return expandedCPU
         case .memory: return expandedMemory
         case .powerGPU: return expandedPower
-        case .network: return false
+        case .network: return expandedNetwork
         case .disk: return expandedDisk
         case .battery: return expandedBattery
         }
@@ -247,7 +254,14 @@ public struct DashboardPopoverView: View {
                 network: coordinator.snapshot.network,
                 downloadHistory: coordinator.downloadHistory,
                 uploadHistory: coordinator.uploadHistory,
-                lang: lang
+                lang: lang,
+                isExpanded: expandedNetwork,
+                onToggleExpand: {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        expandedNetwork.toggle()
+                    }
+                    onLayoutChanged()
+                }
             )
         case .disk:
             DiskCardView(

@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${BARO_VERSION:-1.6.3}"
+VERSION="${BARO_VERSION:-1.6.4}"
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-  echo "Error: invalid BARO_VERSION '$VERSION' (expected strict SemVer such as 1.6.3)" >&2
+  echo "Error: invalid BARO_VERSION '$VERSION' (expected strict SemVer such as 1.6.4)" >&2
   exit 1
 fi
 

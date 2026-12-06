@@ -53,7 +53,18 @@ struct BaroMain {
             snap.cpu.loadAverage15m
         ))
         print("Memory     : Used \(ByteFormatter.memorySize(snap.memory.usedBytes)) (\(String(format: "%.1f%%", snap.memory.usedPercent))) | App \(ByteFormatter.memorySize(snap.memory.appBytes)) | Wired \(ByteFormatter.memorySize(snap.memory.wiredBytes)) | Compressed \(ByteFormatter.memorySize(snap.memory.compressedBytes)) | Swap \(ByteFormatter.memorySize(snap.memory.swapUsedBytes)) | Pressure: \(BaroL10n.pressureDisplayName(snap.memory.pressure, lang: .en))")
-        print("Network    : \(snap.network.primaryInterface) (\(snap.network.localIPAddress)) | Down \(ByteFormatter.detailedRate(snap.network.downloadBytesPerSec)) | Up \(ByteFormatter.detailedRate(snap.network.uploadBytesPerSec))")
+        print("Network    : \(snap.network.primaryInterface) [\(snap.network.primaryInterfaceKind.rawValue)] (\(snap.network.localIPAddress)) | Down \(ByteFormatter.detailedRate(snap.network.downloadBytesPerSec)) | Up \(ByteFormatter.detailedRate(snap.network.uploadBytesPerSec))")
+        if !snap.network.activeInterfaces.isEmpty || snap.network.vpnTunnelCount > 0 {
+            let nicText = snap.network.activeInterfaces.map { iface in
+                var tags: [String] = [iface.kind.rawValue]
+                if iface.isPrimary { tags.append("Primary") }
+                if let speed = iface.linkSpeedLabel { tags.append(speed) }
+                tags.append(iface.ipv4Address ?? "No IPv4")
+                return "\(iface.name) [\(tags.joined(separator: ", "))]"
+            }.joined(separator: ", ")
+            let vpnSuffix = snap.network.vpnTunnelCount > 0 ? " | VPN utun=\(snap.network.vpnTunnelCount)" : ""
+            print("Net Links  : \(nicText.isEmpty ? "None" : nicText)\(vpnSuffix)")
+        }
         if let vol = snap.disk.primaryVolume {
             var diskExtra = ""
             if let smart = snap.disk.smart, smart.isAvailable {

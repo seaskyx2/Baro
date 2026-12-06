@@ -160,7 +160,7 @@ public final class CollectorEngine: @unchecked Sendable {
             next.disk = cachedOrFreshColdVolumes(minInterval: 20.0)
         }
         if needNetwork {
-            next.network = network.sample()
+            next.network = network.sample(includeInterfaceDetails: false)
         }
         if needThermal {
             next.thermalFan = thermalFan.sample()
@@ -193,7 +193,7 @@ public final class CollectorEngine: @unchecked Sendable {
     ) -> SystemSnapshot {
         let cpuSnap = includeCPU ? cpu.sample() : .empty
         let memSnap = includeMemory ? memory.sample() : .empty
-        let netSnap = includeNetwork ? network.sample() : .empty
+        let netSnap = includeNetwork ? network.sample(includeInterfaceDetails: true) : .empty
         let diskSnap = includeDisk ? (bypassThrottle ? disk.sample() : cachedOrFreshDisk(minInterval: 4.0)) : .empty
         let batSnap = includeBattery
             ? (bypassThrottle ? batteryPower.sample(smcPowerFlow: thermalFan.readPowerFlow()) : cachedOrFreshBattery(minInterval: 0.5))

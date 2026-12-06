@@ -77,8 +77,24 @@ public enum SnapshotExporter {
             lines.append("- Power Flow: Adapter \(inText) -> System \(sysText)\(batSuffix) [\(bp.powerFlowMode.rawValue)] (\(bp.isRealTimePowerFlow ? "SMC" : "Gauge"))")
         }
 
+        let ifaceSummary: String = {
+            var parts: [String] = []
+            if !snapshot.network.activeInterfaces.isEmpty {
+                let items = snapshot.network.activeInterfaces.prefix(4).map { iface -> String in
+                    var seg = "\(iface.kind.rawValue):\(iface.name)"
+                    if iface.isPrimary { seg += "(Primary)" }
+                    if let speed = iface.linkSpeedLabel { seg += "[\(speed)]" }
+                    return seg
+                }.joined(separator: ", ")
+                parts.append("Links \(items)")
+            }
+            if snapshot.network.vpnTunnelCount > 0 {
+                parts.append("utun ×\(snapshot.network.vpnTunnelCount)")
+            }
+            return parts.isEmpty ? "" : " | " + parts.joined(separator: " | ")
+        }()
         lines.append(
-            "- Network: ↓ \(ByteFormatter.detailedRate(snapshot.network.downloadBytesPerSec)) | ↑ \(ByteFormatter.detailedRate(snapshot.network.uploadBytesPerSec)) | Session \(ByteFormatter.diskSize(snapshot.network.sessionDownloadBytes + snapshot.network.sessionUploadBytes))"
+            "- Network: ↓ \(ByteFormatter.detailedRate(snapshot.network.downloadBytesPerSec)) | ↑ \(ByteFormatter.detailedRate(snapshot.network.uploadBytesPerSec)) | Session \(ByteFormatter.diskSize(snapshot.network.sessionDownloadBytes + snapshot.network.sessionUploadBytes))\(ifaceSummary)"
         )
 
         if let vol = snapshot.disk.primaryVolume {
